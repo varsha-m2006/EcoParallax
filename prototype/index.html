@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoParallax · Prototype</title>
+<link rel="stylesheet" href="css/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>EcoParallax <span class="proto-tag">Prototype</span></h1>
+    <p>AI biodiversity mapping and habitat risk for solar PV development in Al Dhafra</p>
+  </div>
+  <div class="controls">
+    <div class="seg" id="role" role="group" aria-label="User role">
+      <button type="button" data-role="developer">Solar developer</button>
+      <button type="button" data-role="authority">Environmental authority</button>
+    </div>
+    <label class="field-inline">Period
+      <select id="phase"></select>
+    </label>
+    <button type="button" id="live" class="btn">Start live feed</button>
+    <span id="aiStatus" class="pill">AI: checking…</span>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="mapwrap">
+    <div id="map" aria-label="Map of Al Dhafra"></div>
+    <div class="layers" id="layers">
+      <strong>Layers</strong>
+      <label><input type="checkbox" data-layer="risk" checked> Risk zones</label>
+      <label><input type="checkbox" data-layer="obs" checked> Species observations</label>
+      <label><input type="checkbox" data-layer="hotspots" checked> Diversity hotspots</label>
+      <label><input type="checkbox" data-layer="pv" checked> PV layouts</label>
+      <label><input type="checkbox" data-layer="traps"> Camera traps</label>
+      <label><input type="checkbox" data-layer="pending" checked> Unverified detections</label>
+      <div id="spFilterNote" class="filter-note hidden"></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw red"></i>High concern</span>
+      <span><i class="sw orange"></i>Moderate</span>
+      <span><i class="sw green"></i>Lower identified concern</span>
+      <span><i class="dot blue"></i>Observation</span>
+      <span><i class="dot hollow"></i>Unverified</span>
+      <span><i class="sq purple"></i>Sensitive (generalised)</span>
+      <span><i class="sw none"></i>Unshaded = no verified data</span>
+    </div>
+    <div id="drawbar" class="drawbar hidden">
+      <span id="drawMsg">Click the map to add points.</span>
+      <input id="drawName" type="text" placeholder="Layout name" aria-label="Layout name">
+      <button type="button" class="btn" id="drawPoly">Save as PV area</button>
+      <button type="button" class="btn" id="drawLine">Save as road / cable</button>
+      <button type="button" class="btn ghost" id="drawUndo">Undo point</button>
+      <button type="button" class="btn ghost" id="drawCancel">Cancel</button>
+    </div>
+    <div id="pickbar" class="drawbar hidden"><span>Click the map to set the observation location.</span><button type="button" class="btn ghost" id="pickCancel">Cancel</button></div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button type="button" data-tab="overview" class="on">Overview</button>
+      <button type="button" data-tab="identify">AI identify</button>
+      <button type="button" data-tab="verify">Verify <b id="verifyBadge" class="badge"></b></button>
+      <button type="button" data-tab="pv">PV planning</button>
+      <button type="button" data-tab="history">History</button>
+      <button type="button" data-tab="panels">Under panels</button>
+      <button type="button" data-tab="alerts">Alerts <b id="alertBadge" class="badge"></b></button>
+    </nav>
+
+    <div class="tab" id="tab-overview"></div>
+
+    <div class="tab hidden" id="tab-identify">
+      <h2>Upload images for AI identification</h2>
+      <p class="muted">Camera-trap, drone or field photos. GPS and date are read from the photo when present; otherwise set them below. Detections under 0.90 confidence, and species outside the catalogue, go to the verification queue.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="files" accept="image/*" multiple>
+        <span>Drop images here or <u>choose files</u></span>
+      </label>
+      <div class="grid2">
+        <label>Latitude <input id="idLat" type="number" step="0.00001" value="23.6200"></label>
+        <label>Longitude <input id="idLng" type="number" step="0.00001" value="53.3000"></label>
+        <label>Source
+          <select id="idSrc"><option value="camera">Camera trap</option><option value="drone">Drone</option><option value="field">Field researcher</option></select>
+        </label>
+        <label>Date &amp; time <input id="idTime" type="datetime-local"></label>
+      </div>
+      <button type="button" class="btn ghost" id="pickBtn">Pick location on map</button>
+      <div id="idQueue"></div>
+    </div>
+
+    <div class="tab hidden" id="tab-verify"></div>
+    <div class="tab hidden" id="tab-pv"></div>
+    <div class="tab hidden" id="tab-history"></div>
+    <div class="tab hidden" id="tab-panels"></div>
+    <div class="tab hidden" id="tab-alerts"></div>
+  </aside>
+</main>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3 id="modalTitle">Export</h3>
+    <p class="muted" id="modalNote">Copy the text below.</p>
+    <textarea id="modalText" readonly></textarea>
+    <div class="row"><button type="button" class="btn" id="modalCopy">Copy</button><button type="button" class="btn ghost" id="modalClose">Close</button></div>
+  </div>
+</div>
+
+<footer class="foot">EcoParallax prototype v0.1 · Tatweer Hackathon, Environment track. Synthetic demo data: observations, zones, PV layouts and the basemap outline are illustrative, not survey results. Conservation statuses should be checked against the IUCN Red List and EAD before use.</footer>
+
+<script src="js/config.js"></script>
+<script src="js/leaflet.js"></script>
+<script src="js/species.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/data.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
