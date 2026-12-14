@@ -1,94 +1,126 @@
 # EcoParallax
 
-**AI-powered geospatial biodiversity monitoring for solar PV development in Al Dhafra, Abu Dhabi.**
-Tatweer Hackathon, Environment track · **Prototype v0.1**
+**Biodiversity intelligence for solar development in Al Dhafra, Abu Dhabi.**
+Tatweer Hackathon, Environment track · v1.0
 
-Solar parks in Al Dhafra are expanding into the habitat of threatened desert species such as the Asian houbara bustard, the Arabian sand gazelle and the Egyptian spiny-tailed lizard. Wildlife checks today are usually one survey done before construction, written up as a report and then shelved. This project turns camera-trap, drone and field observations into a **live biodiversity map**. It tells developers and environmental authorities where to avoid building, when to schedule works, and what happens to wildlife during and after construction.
+Solar parks in Al Dhafra are expanding into the habitat of threatened desert species such as the Asian houbara bustard, the Arabian sand gazelle and the Egyptian spiny-tailed lizard. Environmental checks today are usually one survey done before construction. EcoParallax turns camera-trap, drone and field records into a **live biodiversity map**. It tells solar developers where and when to build, and gives environmental authorities continuous monitoring with alerts through construction and operation.
 
-> ⚠️ **All data in this repository is synthetic**: observations, risk zones, PV layouts and the map outline. Conservation statuses should be verified against the IUCN Red List and EAD before real use.
+> **Real data:** on first start the app loads up to 2,000 recent **public wildlife records for Al Dhafra from GBIF** (gbif.org), which includes iNaturalist research-grade observations, eBird checklists and other datasets, with each record's IUCN status, photo and observer credit. These are genuine sightings by the public and researchers, not our own survey. If GBIF can't be reached, the app falls back to clearly labelled demo data. The solar layouts are **examples** for planning. The under-panel study shows nothing until real paired-camera data comes in.
 
-## What it does
+## Features
 
-| | Feature |
+| Area | What it does |
 |---|---|
-| 1 | **AI species identification**: photos are identified by an AI vision model, with GPS and date read from the photo |
-| 2 | **Human verification queue**: detections below 0.90 confidence, and species outside the catalogue, need a reviewer |
-| 3 | **Counting vs population**: separates *detections*, *individually identified animals* and *population estimates* (Chapman mark–resight, only where re-sightings support it) |
-| 4 | **Ecological risk map**: ~10 km grid scored from threatened species, breeding activity and diversity (Shannon H′). Red, orange and green zones, each with its reasons. *No data ≠ low concern* |
-| 5 | **PV layout overlay**: draw or import (GeoJSON) solar areas and roads. Checks for species of concern inside / within 2 km, breeding sites, high-risk cells, fragmentation and data gaps, and gives a recommendation |
-| 6 | **Breeding-season construction calendar**: a month-by-month window for clearing and earthworks, built from the breeding seasons of species recorded at each site |
-| 7 | **Under-panel habitat study**: paired camera traps under the panels and on open ground measure whether wildlife uses panel shade as heat shelter (activity index, midday use, ground temperature) |
-| 8 | **Before / during / after comparison**: detection rates per month by construction phase, inside vs outside the impact zone |
-| 9 | **Automatic alerts**: a protected species detected inside or near a layout raises an alert. Breeding records are critical |
-| 10 | **Role-based access**: developers see sensitive species generalised to 10 km cells (anti-poaching); authorities see exact locations and verify records |
+| **Accounts and roles** | Sign-in with two roles. **Solar developers** see sensitive species locations only to the nearest 10 km zone (anti-poaching). **Environmental authorities** see exact data, verify records, import data and read the audit log |
+| **AI identification** | Upload camera-trap, drone or field photos. GPS and date are read from the photo, the AI model identifies the species, and the record is saved. Results below 0.90 confidence, or outside the species catalogue, go to human review |
+| **Verification** | Reviewers confirm, correct (or pick an AI alternative) or reject. Every decision is logged with the reviewer's name |
+| **Live map** | Satellite or schematic basemap, risk zones (red / orange / green with reasons), sightings, diversity hotspots, solar layouts and camera traps |
+| **Counting vs population** | Detections, individually identified animals and Chapman mark–resight population estimates are kept separate |
+| **Solar planning** | Draw or import (GeoJSON) solar areas and roads. Each one gets a conflict report (species of concern inside / within 2 km, breeding records, risk zones, fragmentation, data gaps) and a recommendation |
+| **Construction calendar** | A month-by-month window for clearing and earthworks, built from the breeding seasons of species recorded at each site |
+| **History** | Before / during / after construction comparison, inside vs outside the impact zone |
+| **Under-panel study** | Paired cameras under the panels and on open ground: shade-use index, midday activity and ground temperature |
+| **Alerts** | Protected species detected inside or near a layout. Breeding makes it critical. Updates every 15 s, with acknowledgement |
+| **Data in and out** | CSV import of survey records, GeoJSON / CSV export, REST API with interactive docs |
+| **Persistence** | SQLite database: data survives restarts. Sessions, audit trail and alert acknowledgements are stored |
 
-## Repository layout
+## Run it
 
-```
-engine/            Headless core (Python, no UI): the actual system logic
-  ecoparallax/
-    species.py     species catalogue (status, protection, breeding seasons)
-    geo.py         geometry, analysis grid, habitat classifier, schematic map outline
-    models.py      Observation and Layout records
-    data.py        seeded synthetic data generator (replace with real data loader)
-    analysis.py    stats, population, risk scoring, PV conflicts, calendar, history, panel study, alerts
-    ai.py          species identification (pluggable AI vision model or offline demo), EXIF GPS/date
-    store.py       monitoring service (roles, verification, alerts)
-    api.py         REST API (FastAPI)
-    cli.py         command line: report / identify / export / serve
-  tests/           pytest suite
-prototype/         Web prototype (live map UI): open prototype/index.html
-sample_output/     Example exports produced by the engine (JSON, GeoJSON, CSV)
-```
+**Windows:** double-click `run.bat`. **macOS / Linux:** `./run.sh`. Both install the requirements, start the server and open **http://localhost:8000**.
 
-## Run the engine
+Manual start:
 
 ```bash
-cd engine
-pip install -r requirements.txt          # core alone needs only Python 3.10+
-
-python -m ecoparallax report           # full text report (add --phase baseline|construction|operation)
-python -m ecoparallax export --out exports
-python -m ecoparallax identify photo.jpg --lat 23.62 --lng 53.30
-python -m ecoparallax serve            # REST API -> http://localhost:8000/docs
-python -m pytest -q                      # tests
+cd backend
+pip install -r requirements.txt
+python -m ecoparallax serve            # web app: http://localhost:8000   API docs: http://localhost:8000/docs
 ```
 
-**Real AI identification:** point the engine at any vision-capable model with an OpenAI-compatible API by setting `ECOPARALLAX_VISION_URL` (base URL), `ECOPARALLAX_VISION_MODEL` and, if needed, `ECOPARALLAX_VISION_KEY`. Without them the engine uses a clearly labelled *simulated* classifier, so everything still runs offline.
+**Docker:** `docker build -t ecoparallax . && docker run -p 8000:8000 -v ecoparallax-data:/data ecoparallax`
 
-**Connect the web prototype to the engine:** run `python -m ecoparallax serve`, then set `window.ECOPARALLAX_API = 'http://localhost:8000'` in `prototype/js/config.js`. Uploaded photos then go through the engine's `/identify` endpoint.
+**Demo accounts** (created on first start):
 
-### API (prototype; role sent as header `X-Role: developer | authority`)
-
-| Method | Endpoint | Purpose |
+| Role | Email | Password |
 |---|---|---|
-| GET | `/observations`, `/observations.geojson` | detections (role-aware location generalisation) |
-| POST | `/identify` | upload a photo + lat/lng → AI ID → saved observation (+ alert if needed) |
-| GET | `/verification-queue` · POST `/observations/{id}/verify` | reviewer workflow (authority only) |
-| GET | `/stats`, `/risk-cells` | counts, population estimates, risk zones |
-| GET/POST/DELETE | `/layouts` | PV layouts (GeoJSON in) |
-| GET | `/layouts/{id}/conflicts`, `/layouts/{id}/schedule` | conflict report, construction calendar |
-| GET | `/history`, `/panel-study` | before/during/after, under-panel study |
-| GET/POST | `/alerts`, `/alerts/{id}/ack` | alerts |
-| POST | `/simulate/live?n=5` | simulated live detections (demo) |
+| Solar developer | `developer@ecoparallax.app` | `developer-demo` |
+| Environmental authority | `authority@ecoparallax.app` | `authority-demo` |
 
-## Run the web prototype
+Before a real deployment, set `ECOPARALLAX_DEVELOPER_PASSWORD` and `ECOPARALLAX_AUTHORITY_PASSWORD`, or create real accounts with `python -m ecoparallax add-user EMAIL --role authority`.
 
-**Live demo:** turn on GitHub Pages (*Settings → Pages → Deploy from a branch → `main` / root*) and open `https://<your-username>.github.io/<repo-name>/prototype/`.
+**Static hosting (e.g. GitHub Pages):** the `frontend/` folder also runs on its own. With no server reachable, it loads real GBIF records directly in the browser (or demo data if GBIF is unreachable). AI identification uses the demo model there. To point a hosted frontend at a hosted backend, set `window.ECOPARALLAX_API` in `frontend/js/config.js`.
 
-Or open `prototype/index.html` in a browser (no build step), or serve the folder with `python -m http.server`. Things to try: click a red cell, switch between the developer and authority views, start the live feed, draw a layout in **PV planning**, and open **History** and **Under panels**.
+## Data
+
+**Public records (default).** An empty database is filled from GBIF on first start (`ECOPARALLAX_DATA=gbif`). To add newer records later:
+
+```bash
+python -m ecoparallax import-gbif --limit 2000      # or, as an authority user: POST /observations/import-gbif
+```
+
+Every GBIF record keeps its observer and licence (mostly CC0, CC BY or CC BY-NC) and links back to the original record. Cite GBIF when you publish results. The GitHub Pages version (no server) loads up to 2,500 recent records straight from GBIF in the browser.
+
+**Your own survey data.** Import CSV files (authority account → **Export** → *Import survey CSV*, or `python -m ecoparallax import my_survey.csv`). Required columns are `species, lat, lng, date`. Optional columns are `source, count, behaviour, individual, confidence, status`. See `backend/sample_import.csv`.
+
+**Demo data** (synthetic, for offline demos): `ECOPARALLAX_DATA=demo` before the first start. To start completely empty: `ECOPARALLAX_DATA=none`.
+
+## Turn on real AI identification (free)
+
+1. Get a free Gemini API key at https://aistudio.google.com/apikey (Google account needed).
+2. Open `backend/.env` (created on first run from `.env.example`) and paste the key into `ECOPARALLAX_VISION_KEY=`.
+3. Check it: `cd backend && python -m ecoparallax test-ai path/to/photo.jpg`. This prints the connection status, the available models and an identification.
+4. Restart the app. The top bar now shows **AI: live model**.
+
+Any other vision model with an OpenAI-compatible API also works: change `ECOPARALLAX_VISION_URL` and `ECOPARALLAX_VISION_MODEL`. Without a key, identification runs a clearly labelled demo model. **Never commit `.env`**: it holds your key, and `.gitignore` already excludes it. Real AI runs only through the server, because a key must never sit in a public web page.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ECOPARALLAX_DB` | `ecoparallax.db` | SQLite database file |
+| `ECOPARALLAX_DATA` | `gbif` | what an empty database starts with: `gbif`, `demo` or `none` |
+| `ECOPARALLAX_GBIF_LIMIT` | `2000` | GBIF records loaded on first start |
+| `ECOPARALLAX_CORS_ORIGINS` | `*` | origins allowed to call the API (restrict in production) |
+| `ECOPARALLAX_FRONTEND` | `../frontend` | folder served as the web app |
+| `ECOPARALLAX_VISION_*` | (unset) | AI model connection (see above) |
+
+## Project structure
+
+```
+frontend/            Web app (HTML/CSS/JS, Leaflet). Layout follows the team's design
+  index.html, css/app.css, img/background.jpg
+  js/api.js          backend connection, sign-in, sync (falls back to running in the browser)
+  js/gbif.js         loads public GBIF records when there is no server
+  js/app.js          map, tabs, identification, verification, planning, alerts
+  js/analysis.js     risk scoring, population, conflicts, calendar, history, panel study
+backend/
+  ecoparallax/
+    api.py           REST API + serves the web app
+    auth.py          accounts, password hashing (PBKDF2), sessions
+    db.py            SQLite persistence and audit trail
+    store.py         monitoring service: records, verification, layouts, alerts, CSV import
+    analysis.py      the same analytics as the browser, in Python
+    ai.py            AI identification connector and demo model, EXIF reader
+    species.py, geo.py, models.py, data.py, cli.py
+    gbif.py          public records from GBIF
+  tests/             24 automated tests (engine, API, GBIF import, AI connector)
+  .env.example       settings template (AI key, data source)
+  sample_import.csv  import template
+run.bat, run.sh, Dockerfile
+```
+
+## API overview
+
+Sign in with `POST /auth/login`, then send `Authorization: Bearer <token>`. Full interactive docs are at `/docs`.
+
+`GET /observations?after_seq=` · `POST /identify` · `GET /verification-queue` · `POST /observations/{id}/verify` · `POST /observations/import` · `GET /stats` · `GET /risk-cells` · `GET|POST|DELETE /layouts` · `GET /layouts/{id}/conflicts` · `GET /layouts/{id}/schedule` · `GET /history` · `GET /panel-study` · `GET /alerts` · `POST /alerts/{id}/ack` · `GET /audit` · `POST /users`
 
 ## Method notes
 
-- **Risk score per cell** (verified records only): each threatened species adds its IUCN weight (CR 5, EN 4, VU 3, NT 2), each nationally protected species adds 1.5, breeding of a protected animal adds 4, and Shannon H′ ≥ 1.2 adds 2 (≥ 0.7 adds 1). A cell is **High** at a score ≥ 8 or with EN/CR breeding, **Moderate** at ≥ 4, and **Low** otherwise. An unshaded cell is a data gap.
-- **Population:** a Chapman estimate needs at least 3 re-sighted individuals between two sessions and assumes a closed population. Everything else is reported as "needs a validated survey method".
-- **Calendar:** a month is *restricted* if an EN/CR species breeds then, or if breeding was recorded at that site. It is *caution* if another species of concern breeds then. The UAE summer midday work break applies on top.
-- **Under-panel study:** rates are per 100 trap-nights. An index above 1 means more activity under the panels. Shade also affects how heat-triggered cameras detect animals, so test detection rates at each site before drawing conclusions.
+- **Risk score per zone** (verified records only): each threatened species adds its IUCN weight (CR 5, EN 4, VU 3, NT 2), each nationally protected species adds 1.5, breeding of a protected animal adds 4, and Shannon H′ ≥ 1.2 adds 2 (≥ 0.7 adds 1). A zone is **High** at a score ≥ 8 or with EN/CR breeding, **Moderate** at ≥ 4, and **Lower** otherwise. Unshaded areas have no data, which is different from low concern.
+- **Population:** a Chapman estimate needs at least 3 re-sighted individuals between two sessions and assumes a closed population. Otherwise the app says a validated survey is needed.
+- **Calendar:** a month is *restricted* if an EN/CR species breeds then, or if breeding was recorded on site. It is *caution* if another species of concern breeds then.
+- **Under-panel study:** rates are per 100 camera-nights. More activity under panels is not automatically good, and shade affects how heat-triggered cameras detect animals.
 
-## Roadmap to production
+## Credits
 
-1. Load real camera-trap, drone and field data into a PostGIS database, replacing `data.generate()`.
-2. Put a camera-trap detector (e.g. MegaDetector) in front of a species classifier fine-tuned on UAE imagery, and keep human verification.
-3. Use real basemaps, official boundaries and protected-area layers.
-4. Add authentication with server-enforced roles, plus an audit trail.
-5. Normalise for survey effort and add occupancy / distance-sampling models.
+Biodiversity records: GBIF.org and the original data publishers (iNaturalist, eBird and others), under each record's licence. Map library: Leaflet (BSD-2-Clause). Satellite imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Fonts: Fraunces and Manrope (SIL Open Font License).

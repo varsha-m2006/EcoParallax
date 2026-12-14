@@ -3,7 +3,11 @@
   report    [--phase all|baseline|construction|operation]   text summary of everything
   identify  IMAGE --lat 23.6 --lng 53.3                        run the AI on one photo
   export    [--out exports]                                    write JSON / GeoJSON / CSV files
-  serve     [--port 8000]                                      start the REST API
+  serve     [--port 8000] [--host 0.0.0.0]                     start the web app + REST API
+  import    FILE.csv [--db ecoparallax.db]                     import survey records into the database
+  add-user  EMAIL --role developer|authority [--name NAME]     create an account (asks for a password)
+  import-gbif [--limit 2000]                                   add the newest public GBIF records for Al Dhafra
+  test-ai   [IMAGE]                                            check the AI model connection (and identify IMAGE)
 """
 from __future__ import annotations
 
@@ -91,16 +95,61 @@ def export(store: MonitorStore, out: str) -> None:
 
 
 def main(argv=None) -> None:
+    from .config import load_env
+    load_env()
     ap = argparse.ArgumentParser(prog="ecoparallax", description="EcoParallax (headless engine)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("report"); p.add_argument("--phase", default="all", choices=list(PHASES))
     p = sub.add_parser("identify"); p.add_argument("image"); p.add_argument("--lat", type=float, required=True); p.add_argument("--lng", type=float, required=True)
     p = sub.add_parser("export"); p.add_argument("--out", default="exports")
-    p = sub.add_parser("serve"); p.add_argument("--port", type=int, default=8000)
+    p = sub.add_parser("serve"); p.add_argument("--port", type=int, default=8000); p.add_argument("--host", default="127.0.0.1")
+    p = sub.add_parser("import"); p.add_argument("file"); p.add_argument("--db", default=os.environ.get("ECOPARALLAX_DB", "ecoparallax.db"))
+    p = sub.add_parser("add-user"); p.add_argument("email"); p.add_argument("--role", required=True, choices=["developer", "authority"])
+    p.add_argument("--name", default=""); p.add_argument("--db", default=os.environ.get("ECOPARALLAX_DB", "ecoparallax.db"))
+    p = sub.add_parser("import-gbif"); p.add_argument("--limit", type=int, default=2000); p.add_argument("--db", default=os.environ.get("ECOPARALLAX_DB", "ecoparallax.db"))
+    p = sub.add_parser("test-ai"); p.add_argument("image", nargs="?")
     a = ap.parse_args(argv)
+    if a.cmd == "test-ai":
+        from .ai import default_engine, VisionModel
+        eng = default_engine()
+        if not isinstance(eng, VisionModel):
+            raise SystemExit("No AI model configured. Copy backend/.env.example to backend/.env and add your key (see README).")
+        print(f"Endpoint: {eng.base_url}\nModel:    {eng.model}")
+        try:
+            ids = [m.get("id") for m in eng.list_models()]
+            print(f"Connection OK. {len(ids)} models available" + (": " + ", ".join(i for i in ids if i and "flash" in i)[:400] if ids else ""))
+        except Exception as e:
+            raise SystemExit(f"Could not reach the AI service: {e}")
+        if a.image:
+            with open(a.image, "rb") as f:
+                r = eng.identify(f.read(), mimetypes.guess_type(a.image)[0] or "image/jpeg", "Gravel plain & low dunes")
+            print(f"Identified: {get(r.sp).common} ({r.sp}), confidence {r.conf:.2f}\n  {r.reasoning}")
+        return
     if a.cmd == "serve":
         import uvicorn
-        uvicorn.run("ecoparallax.api:app", host="0.0.0.0", port=a.port)
+        uvicorn.run("ecoparallax.api:app", host=a.host, port=a.port)
+        return
+    if a.cmd in ("import", "add-user", "import-gbif"):
+        from . import auth
+        from .db import Database
+        dbx = Database(a.db)
+        if a.cmd == "add-user":
+            import getpass
+            pw = getpass.getpass("Password (min 8 characters): ")
+            if len(pw) < 8:
+                raise SystemExit("Password too short")
+            auth.create_user(dbx, a.email, pw, a.role, a.name)
+            print(f"Created {a.email} ({a.role})")
+        elif a.cmd == "import-gbif":
+            st = MonitorStore(db=dbx, seed=os.environ.get("ECOPARALLAX_DATA", "gbif"))
+            print(f"Added {st.import_gbif(a.limit)['added']} new GBIF records")
+        else:
+            st = MonitorStore(db=dbx, seed=os.environ.get("ECOPARALLAX_DATA", "gbif"))
+            with open(a.file, encoding="utf-8-sig") as f:
+                r = st.import_csv(f.read(), "cli-import")
+            print(f"Imported {r['added']} records, {r['error_count']} errors")
+            for e in r["errors"][:10]:
+                print(f"  row {e['row']}: {e['error']}")
         return
     store = MonitorStore(demo=True)
     if a.cmd == "report":

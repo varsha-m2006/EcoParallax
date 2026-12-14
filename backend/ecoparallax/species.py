@@ -97,13 +97,33 @@ def get(sp_id: str) -> Species:
     return SP.get(sp_id) or Species(sp_id, sp_id, "", "fauna", "Unlisted", "NE")
 
 
-def add_unlisted(common: str, sci: str, kind: str) -> Species:
-    """Register a species the AI found that is not in the catalogue (always needs review)."""
-    import re
-    sid = "x-" + re.sub(r"[^a-z0-9]+", "-", (sci or common).lower())[:40]
+def find_by_sci(name: str):
+    """Match a scientific name (binomial or trinomial) to a known species."""
+    want = " ".join((name or "").lower().split()[:2])
+    if not want:
+        return None
+    for s in SPECIES:
+        if " ".join(s.sci.lower().split()[:2]) == want:
+            return s
+    return None
+
+
+def add_species(sid: str, common: str, sci: str, kind: str, status: str = "NE", group: str = "Unlisted") -> Species:
+    """Register a species at runtime (from public records or an AI identification)."""
     if sid not in SP:
-        s = Species(sid, common[:60] or "Unlisted species", sci[:80], "flora" if kind == "flora" else "fauna",
-                    "Unlisted", "NE", added=True)
+        s = Species(sid, (common or sci or sid)[:60], (sci or "")[:80], "flora" if kind == "flora" else "fauna",
+                    group or "Unlisted", status if status in STATUS else "NE", added=True)
         SPECIES.append(s)
         SP[sid] = s
     return SP[sid]
+
+
+def add_unlisted(common: str, sci: str, kind: str) -> Species:
+    """Species the AI found outside the catalogue. Reuses a known species when the scientific name matches.
+    Unlisted species always need human review."""
+    import re
+    known = find_by_sci(sci)
+    if known:
+        return known
+    sid = "x-" + re.sub(r"[^a-z0-9]+", "-", (sci or common).lower())[:40]
+    return add_species(sid, common or "Unlisted species", sci, kind)

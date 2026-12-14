@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoParallax</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<header class="topbar glass">
+  <div class="brand">
+    <h1 class="wordmark">Eco<em>Parallax</em></h1>
+    <p class="tagline">Biodiversity intelligence for solar development in Al Dhafra</p>
+    <span class="chips"><span id="dataStatus" class="chip">Data: loading…</span><span id="aiStatus" class="chip">AI: checking…</span></span>
+  </div>
+</header>
+<label class="tb tb1 glass-btn" title="Analysis period">
+  <span class="tb-k">Period</span>
+  <select id="phase" aria-label="Analysis period"></select>
+</label>
+<button type="button" class="tb tb2 glass-btn" id="live"><span class="tb-k">Live feed</span><span class="tb-v" id="liveV">Off</span></button>
+<button type="button" class="tb tb3 glass-btn" id="exportBtn"><span class="tb-k">Export</span><span class="tb-v">GeoJSON · CSV</span></button>
+<button type="button" class="tb tb4 glass-btn" id="account"><span class="tb-k" id="accountK">Signed in as</span><span class="tb-v" id="accountV">…</span></button>
+
+<section class="mapcard" aria-label="Map of Al Dhafra">
+  <div id="map"></div>
+  <div class="layers glass-sm" id="layers">
+    <strong>Layers</strong>
+    <label><input type="checkbox" data-layer="sat" checked> Satellite basemap</label>
+    <label><input type="checkbox" data-layer="risk" checked> Risk zones</label>
+    <label><input type="checkbox" data-layer="obs" checked> Species sightings</label>
+    <label><input type="checkbox" data-layer="hotspots" checked> Diversity hotspots</label>
+    <label><input type="checkbox" data-layer="pv" checked> Solar layouts</label>
+    <label><input type="checkbox" data-layer="traps"> Camera traps</label>
+    <label><input type="checkbox" data-layer="pending" checked> Unverified</label>
+    <div id="spFilterNote" class="filter-note hidden"></div>
+  </div>
+  <div class="legend glass-sm">
+    <span><i class="sw red"></i>High concern</span>
+    <span><i class="sw orange"></i>Moderate</span>
+    <span><i class="sw green"></i>Lower concern</span>
+    <span><i class="dot blue"></i>Sighting</span>
+    <span><i class="dot hollow"></i>Unverified</span>
+    <span><i class="sq purple"></i>Sensitive (approx.)</span>
+  </div>
+  <div id="drawbar" class="drawbar glass-sm hidden">
+    <span id="drawMsg">Click the map to add points.</span>
+    <input id="drawName" type="text" placeholder="Layout name" aria-label="Layout name">
+    <button type="button" class="btn" id="drawPoly">Save as solar area</button>
+    <button type="button" class="btn" id="drawLine">Save as road / cable</button>
+    <button type="button" class="btn ghost" id="drawUndo">Undo</button>
+    <button type="button" class="btn ghost" id="drawCancel">Cancel</button>
+  </div>
+  <div id="pickbar" class="drawbar glass-sm hidden"><span>Click the map to set the photo location.</span><button type="button" class="btn ghost" id="pickCancel">Cancel</button></div>
+</section>
+
+<aside class="panel">
+  <nav class="tabstrip glass-in" role="tablist" aria-label="Sections">
+    <button type="button" data-tab="overview" class="on">Overview</button>
+    <button type="button" data-tab="identify">Identify</button>
+    <button type="button" data-tab="verify">Verify <b id="verifyBadge" class="badge"></b></button>
+    <button type="button" data-tab="pv">Planning</button>
+    <button type="button" data-tab="history">History</button>
+    <button type="button" data-tab="panels">Panels</button>
+    <button type="button" data-tab="alerts">Alerts <b id="alertBadge" class="badge"></b></button>
+  </nav>
+  <div class="card glass-in slot-a" id="sA"></div>
+  <div class="card glass-in slot-b" id="sB"></div>
+  <div class="card glass-in slot-c" id="sC"></div>
+  <div class="card glass-in slot-mid" id="sMid"></div>
+  <div class="card glass-in slot-big" id="sBig"></div>
+</aside>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<div id="signin" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="signinTitle">
+  <form class="modal-box glass" id="signinForm" autocomplete="on">
+    <h2 id="signinTitle" class="wordmark sm">Eco<em>Parallax</em></h2>
+    <p class="muted" id="signinNote">Sign in to continue.</p>
+    <div id="signinServer">
+      <label>Email <input id="siEmail" type="email" autocomplete="username" required></label>
+      <label>Password <input id="siPass" type="password" autocomplete="current-password" required></label>
+      <p id="siErr" class="err hidden"></p>
+      <button type="submit" class="btn wide">Sign in</button>
+      <p class="muted small">Demo accounts: <code>developer@ecoparallax.app</code> / <code>developer-demo</code> and <code>authority@ecoparallax.app</code> / <code>authority-demo</code>.</p>
+    </div>
+    <div id="signinLocal" class="hidden">
+      <p class="muted">Offline demo: choose how you want to use EcoParallax.</p>
+      <button type="button" class="btn wide" data-role-pick="developer">Solar developer</button>
+      <button type="button" class="btn wide ghost" data-role-pick="authority">Environmental authority</button>
+    </div>
+  </form>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box glass">
+    <h3 id="modalTitle">Export</h3>
+    <p class="muted" id="modalNote"></p>
+    <textarea id="modalText" readonly></textarea>
+    <div class="row"><button type="button" class="btn" id="modalAct">Copy</button><button type="button" class="btn ghost" id="modalClose">Close</button></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/leaflet.js"></script>
+<script src="js/species.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/data.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/gbif.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 """Synthetic demo data: camera traps, observations (Jan 2024 to Nov 2026) and PV layouts.
 
-Everything here is invented for the prototype. It is seeded, so it is the same on every
+Everything here is invented demo data, loaded only into an empty database. It is seeded, so it is the same on every
 run. Replace `generate()` with a loader for real camera-trap, drone and field records.
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ def utc_ms(y: int, m: int, d: int = 1, h: int = 0) -> int:
 START = utc_ms(2024, 1)
 DATA_END = utc_ms(2026, 11, 30, 23)
 PHASES = {
-    "all": {"label": "All data (Jan 2024 - now)", "from": START, "to": math.inf},
+    "all": {"label": "All data", "from": 0, "to": math.inf},
     "baseline": {"label": "Baseline 2024 (pre-construction)", "from": utc_ms(2024, 1), "to": utc_ms(2025, 1)},
     "construction": {"label": "Construction 2025", "from": utc_ms(2025, 1), "to": utc_ms(2026, 1)},
     "operation": {"label": "Operation 2026", "from": utc_ms(2026, 1), "to": math.inf},
@@ -53,7 +53,7 @@ SUMMER = (5, 6, 7, 8, 9)
 
 
 class Mulberry32:
-    """Small seeded PRNG (same algorithm as the web prototype)."""
+    """Small seeded PRNG (same algorithm as the web app)."""
     M = 0xFFFFFFFF
 
     def __init__(self, seed: int):

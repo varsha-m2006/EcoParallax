@@ -1,19 +1,15 @@
-/* AI species recognition: sends photos to the EcoParallax engine API (/identify) when one is
-   configured in js/config.js, otherwise uses a clearly-labelled simulated classifier.
+/* Species recognition helpers for the browser.
+   - When the app runs with its backend, photos are identified by the server (see api.js).
+   - Offline, BIO.hostVision (optional, provided by the hosting environment) is used if present,
+     otherwise a clearly labelled simulated classifier.
    Also: image downscaling and EXIF GPS/date reading. */
 window.BIO = window.BIO || {};
 (function () {
-  const AI = BIO.ai = { mode: 'checking', api: '' };
+  const AI = BIO.ai = { mode: 'checking' };
 
   AI.init = async function () {
-    AI.api = String(window.ECOPARALLAX_API || '').replace(/\/+$/, '');
-    if (!AI.api) return (AI.mode = 'demo');
-    try {
-      const r = await fetch(AI.api + '/health');
-      const h = r.ok ? await r.json() : null;
-      AI.engineName = h && h.ai_engine ? String(h.ai_engine) : '';
-      AI.mode = r.ok ? 'live' : 'demo';
-    } catch (e) { AI.mode = 'demo'; }
+    try { AI.mode = BIO.hostVision && (await BIO.hostVision.init()) ? 'live' : 'demo'; }
+    catch (e) { AI.mode = 'demo'; }
     return AI.mode;
   };
 
@@ -101,17 +97,9 @@ Reply with JSON only, no prose, in exactly this shape:
 
   /* Returns a normalised result: { sp, common, sci, kind, conf, n, beh, alt[], reasoning, engine } */
   AI.identify = async function (prepared, habitat, fileName, pos) {
-    if (AI.mode === 'live' && pos) {
-      const fd = new FormData();
-      fd.append('image', prepared.blob, fileName || 'photo.jpg');
-      fd.append('lat', pos.lat); fd.append('lng', pos.lng); fd.append('source', pos.src || 'upload');
-      const r = await fetch(AI.api + '/identify', { method: 'POST', body: fd });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.detail || 'The AI service could not identify this image.');
-      const x = j.result || {};
-      return normalise({ species_id: x.sp, common_name: x.common, scientific_name: x.sci, kind: x.kind, confidence: x.conf,
-        count: x.n, behaviour: x.beh, reasoning: x.reasoning,
-        alternatives: (x.alt || []).map(a => ({ species_id: a.sp, confidence: a.conf })) }, x.engine || 'AI vision model');
+    if (AI.mode === 'live' && BIO.hostVision) {
+      const res = await BIO.hostVision.identify(prompt(habitat), prepared.blob);
+      return normalise(parseJSON(res), 'AI vision model');
     }
     // simulated classifier (deterministic from the file name, so re-runs agree)
     await new Promise(r => setTimeout(r, 700));

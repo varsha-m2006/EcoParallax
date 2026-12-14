@@ -1,7 +1,7 @@
 [project]
 name = "ecoparallax"
-version = "0.1.0"
-description = "AI-assisted biodiversity monitoring and habitat-risk engine for solar PV development in Al Dhafra (prototype)"
+version = "1.0.0"
+description = "AI-assisted biodiversity monitoring and habitat-risk engine for solar PV development in Al Dhafra"
 requires-python = ">=3.10"
 dependencies = []
 

@@ -29,6 +29,10 @@ class Observation:
     reasoning: str = ""
     engine: str = ""
     photo: Optional[str] = None   # path/URL or data URI
+    seq: int = 0                  # insertion order in the database (for incremental sync)
+    attribution: Optional[str] = None  # observer and licence for public records
+    link: Optional[str] = None    # source record page
+    created_by: Optional[str] = None
 
     @property
     def breeding(self) -> bool:
@@ -36,6 +40,11 @@ class Observation:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Observation":
+        known = {f for f in cls.__dataclass_fields__}
+        return cls(**{k: v for k, v in d.items() if k in known})
 
 
 @dataclass
@@ -47,9 +56,17 @@ class Layout:
     coords: list                  # [(lat, lng), ...]
     built: bool = False
     buffer_km: Optional[float] = None
+    created_by: Optional[str] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Layout":
+        known = {f for f in cls.__dataclass_fields__}
+        x = cls(**{k: v for k, v in d.items() if k in known})
+        x.coords = [tuple(p) for p in x.coords]
+        return x
 
     @classmethod
     def from_geojson_geometry(cls, lid: str, name: str, geom: dict) -> list["Layout"]:

@@ -8,10 +8,10 @@ window.BIO = window.BIO || {};
   D.START = Date.UTC(2024, 0, 1);
   D.DATA_END = Date.UTC(2026, 10, 30, 23, 0);
   D.PHASES = {
-    all: { label: 'All data (Jan 2024 – now)', from: D.START, to: Infinity },
-    baseline: { label: 'Baseline 2024 (pre-construction)', from: Date.UTC(2024, 0, 1), to: Date.UTC(2025, 0, 1) },
-    construction: { label: 'Construction 2025', from: Date.UTC(2025, 0, 1), to: Date.UTC(2026, 0, 1) },
-    operation: { label: 'Operation 2026', from: Date.UTC(2026, 0, 1), to: Infinity }
+    all: { label: 'All data', from: D.START, to: Infinity },
+    baseline: { label: 'Before · 2024', from: Date.UTC(2024, 0, 1), to: Date.UTC(2025, 0, 1) },
+    construction: { label: 'During · 2025', from: Date.UTC(2025, 0, 1), to: Date.UTC(2026, 0, 1) },
+    operation: { label: 'After · 2026', from: Date.UTC(2026, 0, 1), to: Infinity }
   };
 
   D.LAYOUTS = [

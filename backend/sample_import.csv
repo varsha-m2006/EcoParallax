@@ -1,0 +1,5 @@
+species,lat,lng,date,source,count,behaviour,individual,confidence,status
+houbara,23.612,53.104,2026-11-28,field,1,foraging,,1.0,verified
+Arabian oryx,23.552,53.951,2026-11-29T06:40:00+04:00,camera,4,moving,ORY-007,0.97,verified
+Ghaf tree,23.621,53.683,2026-11-30,drone,3,flowering,,0.92,verified
+Uromastyx aegyptia,23.541,53.648,2026-12-01,field,1,burrow / nesting,,1.0,verified

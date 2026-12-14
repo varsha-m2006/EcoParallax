@@ -1,4 +1,4 @@
-/* Species catalogue for the Al Dhafra prototype.
+/* Species catalogue for EcoParallax (Al Dhafra).
    Conservation statuses are IUCN Red List categories as commonly reported; verify against
    the current IUCN Red List and EAD (Environment Agency – Abu Dhabi) lists before real use. */
 window.BIO = window.BIO || {};
@@ -49,7 +49,7 @@ BIO.isConcern = s => !!s && (BIO.STATUS[s.status].threatened || s.status === 'NT
 
 BIO.PALETTE = { fauna: ['#8a5a2b','#b07a3c','#6b4f2a','#a0522d'], flora: ['#4f7a3a','#6b8e23','#3d6b45','#7a8b3a'] };
 
-/* Placeholder "photo" for demo observations (no real imagery in the prototype). */
+/* Placeholder "photo" for demo observations (used when a record has no photo). */
 BIO.photoCache = {};
 BIO.placeholderPhoto = function (spId) {
   if (BIO.photoCache[spId]) return BIO.photoCache[spId];
@@ -63,6 +63,6 @@ BIO.placeholderPhoto = function (spId) {
 <rect width="240" height="160" fill="url(#g)"/><path d="M0 120 Q60 95 120 115 T240 108 V160 H0Z" fill="#c9a46e"/>
 <circle cx="120" cy="70" r="34" fill="${c}"/><text x="120" y="80" font-family="sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">${e(init)}</text>
 <text x="120" y="135" font-family="sans-serif" font-size="13" fill="#3b2a14" text-anchor="middle">${e(s.common)}</text>
-<text x="120" y="152" font-family="sans-serif" font-size="10" fill="#5b4a34" text-anchor="middle">demo placeholder image</text></svg>`;
+<text x="120" y="152" font-family="sans-serif" font-size="10" fill="#5b4a34" text-anchor="middle">no photo for this record</text></svg>`;
   return (BIO.photoCache[spId] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
 };
