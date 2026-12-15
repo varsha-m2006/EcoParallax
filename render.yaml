@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: ecoparallax
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ECOPARALLAX_VISION_KEY
+        sync: false
+      - key: PORT
+        value: "8000"
+      - key: ECOPARALLAX_DB
+        value: /tmp/ecoparallax.db
+      - key: ECOPARALLAX_GBIF_LIMIT
+        value: "800"
