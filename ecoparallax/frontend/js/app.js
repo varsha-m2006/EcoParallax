@@ -141,7 +141,7 @@
   const map = L.map('map', { minZoom: 6, maxZoom: 16, zoomSnap: 0.5, attributionControl: true });
   map.attributionControl.setPrefix(false);
   map.fitBounds(L.latLngBounds(G.REGION), { padding: [10, 10] });
-  [['base', 250], ['risk', 400], ['hot', 405], ['pv', 410], ['obsP', 420]].forEach(([n, z]) => { map.createPane(n).style.zIndex = z; });
+  [['base', 250], ['risk', 400], ['green', 402], ['hot', 405], ['pv', 410], ['obsP', 420]].forEach(([n, z]) => { map.createPane(n).style.zIndex = z; });
   map.getPane('base').style.pointerEvents = 'none';
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     { maxZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
@@ -174,7 +174,7 @@
       toast('Satellite imagery isn\'t reachable from here, so the map shows the schematic basemap.');
     }
   }, 6000);
-  const grp = { risk: L.layerGroup().addTo(map), hot: L.layerGroup().addTo(map), pv: L.layerGroup().addTo(map), obs: L.layerGroup().addTo(map), traps: L.layerGroup().addTo(map), draft: L.layerGroup().addTo(map) };
+  const grp = { risk: L.layerGroup().addTo(map), green: L.layerGroup().addTo(map), hot: L.layerGroup().addTo(map), pv: L.layerGroup().addTo(map), obs: L.layerGroup().addTo(map), traps: L.layerGroup().addTo(map), draft: L.layerGroup().addTo(map) };
 
   function cellPopup(c) {
     const ids = Object.keys(c.sp).sort((a, b) => ((BIO.STATUS[spOf(b).status] || {}).w - (BIO.STATUS[spOf(a).status] || {}).w) || c.sp[b].n - c.sp[a].n);
@@ -218,11 +218,39 @@
       <p>${esc(r.rec)}</p><button type="button" class="btn small" data-act="pv-open">Open in Solar planning</button></div>`;
   }
 
+  /* Green zones: lower-concern cells with real survey records, not a diversity hotspot, and with no
+     high- or moderate-concern cell next to them. Areas with no records are data gaps, never green. */
+  function greenZones() {
+    const C = S.view.cells;
+    return Object.values(C).filter(c => {
+      if (c.level !== 'low' || c.hotspot) return false;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const n = C[(c.i + a) + ':' + (c.j + b)];
+        if (n && n !== c && (n.level === 'high' || n.level === 'moderate')) return false;
+      }
+      return true;
+    });
+  }
+  const cellKm2 = c => Math.abs(c.n - c.s) * 111 * Math.abs(c.e - c.w) * 111 * Math.cos((c.s + c.n) / 2 * Math.PI / 180);
+  function greenPopup(c) {
+    return `<div class="pop"><h4>Green zone</h4><span class="lvl low">Suggested area for panels</span>
+      <p>Only common species have been verified here, it is not a diversity hotspot, and no high- or moderate-concern zone touches it.</p>
+      <dl><dt>Area</dt><dd>about ${cellKm2(c).toFixed(1)} km²</dd><dt>Species recorded</dt><dd>${c.richness}</dd><dt>Records</dt><dd>${c.obs.length}</dd></dl>
+      <p class="muted">A green zone is a starting point, not a permit: run a pre-construction survey before building.</p>
+      <button type="button" class="btn small" data-act="pv-open">Open in Solar planning</button></div>`;
+  }
+  function greenToast() {
+    const g = greenZones();
+    toast(g.length ? `${g.length} green zones shown · about ${Math.round(g.reduce((t, c) => t + cellKm2(c), 0))} km² with lower wildlife concern` : 'No green zones for this period: every recorded area is near a concern zone');
+  }
+
   function renderMap() {
     Object.values(grp).forEach(g => g.clearLayers());
     const V = S.view, cells = Object.values(V.cells);
     if (S.layers.risk) cells.forEach(c => L.rectangle([[c.s, c.w], [c.n, c.e]], { pane: 'risk', color: COL[c.level], weight: .7, fillColor: COL[c.level], fillOpacity: S.layers.sat ? .45 : .38 })
       .bindPopup(() => cellPopup(c), { maxWidth: 340 }).addTo(grp.risk));
+    if (S.layers.green) greenZones().forEach(c => L.rectangle([[c.s, c.w], [c.n, c.e]], { pane: 'green', color: '#2fd35a', weight: 2.5, fillColor: '#2fd35a', fillOpacity: .42 })
+      .bindPopup(() => greenPopup(c), { maxWidth: 340 }).addTo(grp.green));
     if (S.layers.hotspots) cells.filter(c => c.hotspot).forEach(c => L.rectangle([[c.s, c.w], [c.n, c.e]], { pane: 'hot', color: S.layers.sat ? '#fff' : '#1b1b1b', weight: 2.5, dashArray: '6 4', fill: false })
       .bindPopup(() => cellPopup(c), { maxWidth: 340 }).addTo(grp.hot));
     if (S.layers.pv) S.layouts.forEach(l => {
@@ -697,17 +725,34 @@
     catch (err) { $('siErr').textContent = err.message; $('siErr').classList.remove('hidden'); }
   });
   document.querySelectorAll('[data-role-pick]').forEach(b => b.onclick = () => { S.role = b.dataset.rolePick; save(); map.closePopup(); startSession(); });
-  $('account').onclick = async () => {
-    if (S.mode === 'server') { await API.logout(); clearInterval(S.poll); S.user = null; S.role = null; S.obs = []; }
+  const ROLE_NAME = { developer: 'Solar developer', authority: 'Environmental authority' };
+  const closeAcct = () => $('acctModal').classList.add('hidden');
+  async function signOut() {
+    closeAcct();
+    if (S.mode === 'server') { await API.logout(); clearInterval(S.poll); S.user = null; S.obs = []; }
+    S.role = null; save();
     showSignin();
+    toast('Signed out');
+  }
+  $('account').onclick = () => {
+    if (!S.role) { showSignin(); return; }
+    $('acctName').textContent = S.mode === 'server' && S.user ? (S.user.name || S.user.email) : ROLE_NAME[S.role] || S.role;
+    $('acctRole').textContent = (ROLE_NAME[S.role] || S.role) + (S.mode === 'server' && S.user ? ' · ' + S.user.email : ' · offline demo');
+    $('acctModal').classList.remove('hidden');
+    setTimeout(() => $('acctCancel').focus(), 50);
   };
+  $('acctOut').onclick = signOut;
+  $('acctSwitch').onclick = signOut;
+  $('acctCancel').onclick = closeAcct;
+  $('acctModal').addEventListener('click', e => { if (e.target.id === 'acctModal') closeAcct(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAcct(); });
   API.onSignedOut = () => { clearInterval(S.poll); S.role = null; showSignin(); };
 
   /* ---------- events ---------- */
   $('phase').innerHTML = Object.entries(D.PHASES).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('');
   $('phase').onchange = e => { S.phase = e.target.value; render(); };
   document.querySelectorAll('.tabstrip button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-  document.querySelectorAll('#layers input').forEach(i => i.onchange = () => { S.layers[i.dataset.layer] = i.checked; if (i.dataset.layer === 'sat') setBase(); renderMap(); });
+  document.querySelectorAll('#layers input').forEach(i => i.onchange = () => { S.layers[i.dataset.layer] = i.checked; if (i.dataset.layer === 'sat') setBase(); renderMap(); if (i.dataset.layer === 'green' && i.checked) greenToast(); });
   $('live').onclick = toggleLive;
   $('exportBtn').onclick = exportMenu;
   $('drawPoly').onclick = () => saveDraft('polygon');

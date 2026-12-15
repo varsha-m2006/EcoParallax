@@ -8,6 +8,10 @@ services:
     envVars:
       - key: ECOPARALLAX_VISION_KEY
         sync: false
+      - key: ECOPARALLAX_VISION_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: ECOPARALLAX_VISION_MODEL
+        value: gemini-flash-latest
       - key: PORT
         value: "8000"
       - key: ECOPARALLAX_DB

@@ -34,6 +34,7 @@
     <strong>Layers</strong>
     <label><input type="checkbox" data-layer="sat" checked> Satellite basemap</label>
     <label><input type="checkbox" data-layer="risk" checked> Risk zones</label>
+    <label><input type="checkbox" data-layer="green"> Green zones (build here first)</label>
     <label><input type="checkbox" data-layer="obs" checked> Species sightings</label>
     <label><input type="checkbox" data-layer="hotspots" checked> Diversity hotspots</label>
     <label><input type="checkbox" data-layer="pv" checked> Solar layouts</label>
@@ -45,6 +46,7 @@
     <span><i class="sw red"></i>High concern</span>
     <span><i class="sw orange"></i>Moderate</span>
     <span><i class="sw green"></i>Lower concern</span>
+    <span><i class="sw bright"></i>Green zone</span>
     <span><i class="dot blue"></i>Sighting</span>
     <span><i class="dot hollow"></i>Unverified</span>
     <span><i class="sq purple"></i>Sensitive (approx.)</span>
@@ -96,6 +98,16 @@
       <button type="button" class="btn wide ghost" data-role-pick="authority">Environmental authority</button>
     </div>
   </form>
+</div>
+
+<div id="acctModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+  <div class="modal-box glass acct-box">
+    <h3 id="acctTitle">Your account</h3>
+    <p class="acct-who"><strong id="acctName">…</strong><br><span class="muted" id="acctRole">…</span></p>
+    <button type="button" class="btn wide" id="acctSwitch">Switch account</button>
+    <button type="button" class="btn wide ghost" id="acctOut">Sign out</button>
+    <button type="button" class="btn wide ghost" id="acctCancel">Cancel</button>
+  </div>
 </div>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

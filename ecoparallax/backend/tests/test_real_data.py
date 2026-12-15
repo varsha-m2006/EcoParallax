@@ -82,3 +82,59 @@ def test_vision_model_end_to_end():
     srv.shutdown()
     assert FakeAI.seen["auth"] == "Bearer k123" and FakeAI.seen["body"]["model"] == "gemini-flash-latest"
     assert r.sp == "g-2480726" and r.conf == 0.94          # "other" answer matched to the known species by scientific name
+
+
+class BusyAI(BaseHTTPRequestHandler):
+    """Main model overloaded; an old model is retired (404 naming a replacement); the replacement answers."""
+    calls = []
+    models = []
+
+    def _json(self, code, obj):
+        out = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(out)
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        m = body["model"]; BusyAI.calls.append(m)
+        if m == "gemini-flash-latest":
+            return self._json(503, {"error": {"code": 503, "message": "This model is currently experiencing high demand. Please try again later.", "status": "UNAVAILABLE"}})
+        if m == "gemini-2.0-flash":
+            return self._json(404, {"error": {"code": 404, "message": "models/gemini-2.0-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite.", "status": "NOT_FOUND"}})
+        if m == "gemini-3.5-flash":
+            return self._json(503, {"error": {"code": 503, "message": "overloaded", "status": "UNAVAILABLE"}})
+        ans = {"species_id": "houbara", "confidence": 0.91, "count": 1, "behaviour": "foraging", "alternatives": [], "reasoning": "crest and plumage"}
+        self._json(200, {"choices": [{"message": {"content": json.dumps(ans)}}]})
+
+    def do_GET(self):
+        self._json(200, {"data": [{"id": "models/" + i} for i in BusyAI.models]})
+
+    def log_message(self, *a): pass
+
+
+def _run(models):
+    BusyAI.calls, BusyAI.models = [], models
+    srv = HTTPServer(("127.0.0.1", 0), BusyAI)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    vm = VisionModel(base_url=f"http://127.0.0.1:{srv.server_port}/v1beta/openai", model="gemini-flash-latest", api_key="k", retry_wait=0)
+    try:
+        return vm.identify(b"\xff\xd8x", "image/jpeg", "Gravel plain"), BusyAI.calls
+    finally:
+        srv.shutdown()
+
+
+def test_backup_prefers_newest_and_skips_retired():
+    r, calls = _run(["gemini-flash-latest", "gemini-2.0-flash", "gemini-2.5-flash-image", "gemini-3.5-flash", "gemini-3.5-flash-lite"])
+    assert calls[:2] == ["gemini-flash-latest", "gemini-flash-latest"]      # retried once
+    assert "gemini-2.0-flash" not in calls and "gemini-2.5-flash-image" not in calls
+    assert calls[2:] == ["gemini-3.5-flash", "gemini-3.5-flash-lite"]        # newest full model, then lite
+    assert r.sp == "houbara" and "3.5-flash-lite" in r.engine
+
+
+def test_follows_providers_suggested_replacement():
+    import os
+    os.environ["ECOPARALLAX_VISION_FALLBACK_MODELS"] = "gemini-2.0-flash"   # e.g. an outdated setting
+    try:
+        r, calls = _run([])
+    finally:
+        del os.environ["ECOPARALLAX_VISION_FALLBACK_MODELS"]
+    assert calls[-2:] == ["gemini-2.0-flash", "gemini-3.5-flash-lite"] and "3.5-flash-lite" in r.engine

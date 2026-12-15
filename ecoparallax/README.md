@@ -3,6 +3,12 @@
 **Biodiversity intelligence for solar development in Al Dhafra, Abu Dhabi.**
 Tatweer Hackathon, Environment track · v1.0
 
+### Try it
+- **Live app (real data + live AI):** https://ecoparallax.onrender.com
+- **GitHub Pages:** https://varsha-m2006.github.io/EcoParallax/frontend/ (uses the same server)
+- Demo sign-in: `developer@ecoparallax.app` / `developer-demo` or `authority@ecoparallax.app` / `authority-demo`
+- Hosted on a free server: if nobody has used it for a while, the first visit can take up to a minute to wake up.
+
 Solar parks in Al Dhafra are expanding into the habitat of threatened desert species such as the Asian houbara bustard, the Arabian sand gazelle and the Egyptian spiny-tailed lizard. Environmental checks today are usually one survey done before construction. EcoParallax turns camera-trap, drone and field records into a **live biodiversity map**. It tells solar developers where and when to build, and gives environmental authorities continuous monitoring with alerts through construction and operation.
 
 > **Real data:** on first start the app loads up to 2,000 recent **public wildlife records for Al Dhafra from GBIF** (gbif.org), which includes iNaturalist research-grade observations, eBird checklists and other datasets, with each record's IUCN status, photo and observer credit. These are genuine sightings by the public and researchers, not our own survey. If GBIF can't be reached, the app falls back to clearly labelled demo data. The solar layouts are **examples** for planning. The under-panel study shows nothing until real paired-camera data comes in.
@@ -15,6 +21,7 @@ Solar parks in Al Dhafra are expanding into the habitat of threatened desert spe
 | **AI identification** | Upload camera-trap, drone or field photos. GPS and date are read from the photo, the AI model identifies the species, and the record is saved. Results below 0.90 confidence, or outside the species catalogue, go to human review |
 | **Verification** | Reviewers confirm, correct (or pick an AI alternative) or reject. Every decision is logged with the reviewer's name |
 | **Live map** | Satellite or schematic basemap, risk zones (red / orange / green with reasons), sightings, diversity hotspots, solar layouts and camera traps |
+| **Green zones** | Suggested areas for panels: lower-concern zones with real records, not a hotspot and not next to any high- or moderate-concern zone. Areas with no records are never marked green |
 | **Counting vs population** | Detections, individually identified animals and Chapman mark–resight population estimates are kept separate |
 | **Solar planning** | Draw or import (GeoJSON) solar areas and roads. Each one gets a conflict report (species of concern inside / within 2 km, breeding records, risk zones, fragmentation, data gaps) and a recommendation |
 | **Construction calendar** | A month-by-month window for clearing and earthworks, built from the breeding seasons of species recorded at each site |
@@ -70,7 +77,7 @@ Every GBIF record keeps its observer and licence (mostly CC0, CC BY or CC BY-NC)
 3. Check it: `cd backend && python -m ecoparallax test-ai path/to/photo.jpg`. This prints the connection status, the available models and an identification.
 4. Restart the app. The top bar now shows **AI: live model**.
 
-Any other vision model with an OpenAI-compatible API also works: change `ECOPARALLAX_VISION_URL` and `ECOPARALLAX_VISION_MODEL`. Without a key, identification runs a clearly labelled demo model. **Never commit `.env`**: it holds your key, and `.gitignore` already excludes it. Real AI runs only through the server, because a key must never sit in a public web page.
+If the model is busy (free tiers sometimes are), the app retries once and then switches automatically to another Flash model your key can use. You can pin the backups with `ECOPARALLAX_VISION_FALLBACK_MODELS`. Any other vision model with an OpenAI-compatible API also works: change `ECOPARALLAX_VISION_URL` and `ECOPARALLAX_VISION_MODEL`. Without a key, identification runs a clearly labelled demo model. **Never commit `.env`**: it holds your key, and `.gitignore` already excludes it. Real AI runs only through the server, because a key must never sit in a public web page.
 
 ## Configuration
 
@@ -102,10 +109,10 @@ backend/
     ai.py            AI identification connector and demo model, EXIF reader
     species.py, geo.py, models.py, data.py, cli.py
     gbif.py          public records from GBIF
-  tests/             24 automated tests (engine, API, GBIF import, AI connector)
+  tests/             26 automated tests (engine, API, GBIF import, AI connector)
   .env.example       settings template (AI key, data source)
   sample_import.csv  import template
-run.bat, run.sh, Dockerfile
+run.bat, run.sh, Dockerfile, render.yaml (hosting on Render: set ECOPARALLAX_VISION_KEY as a secret)
 ```
 
 ## API overview

@@ -197,3 +197,8 @@ code { background: rgba(255,255,255,.6); padding: 0 4px; border-radius: 4px; fon
   .layers { font-size: 12px; } .legend { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.acct-box { width: min(380px, 100%); }
+.acct-box .btn.wide { margin-top: 10px; }
+.acct-who { margin: 8px 0 6px; line-height: 1.5; }
+.sw.bright { background: #2fd35a; box-shadow: 0 0 0 1.5px #1c9a3d inset; }
