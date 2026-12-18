@@ -205,5 +205,8 @@ code { background: rgba(255,255,255,.6); padding: 0 4px; border-radius: 4px; fon
 
 /* Citizen spotters: map and photo upload only */
 body.citizen .tabstrip button:not([data-tab="identify"]) { display: none; }
-body.citizen #live, body.citizen #exportBtn { visibility: hidden; }
+body.citizen #live, body.citizen #exportBtn { display: none; }
+@media (min-width: 901px) and (min-aspect-ratio: 1001/1000) {
+  body.citizen .tb1 { left: calc(1402 * var(--u)); } /* Period sits next to the account button */
+}
 body.citizen .pop [data-act="pv-open"], body.citizen #drawbar { display: none !important; }
