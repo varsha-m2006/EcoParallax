@@ -71,3 +71,24 @@ def test_csv_import_and_persistence(client):
     again = MonitorStore(db=api.db)                     # reload from the same database
     assert len(again.obs) == n
     assert any(a["action"] == "import_csv" for a in c.get("/audit", headers=aut).json())
+
+
+def test_citizen_spotter_upload_only(client):
+    c, _ = client
+    cit, aut = token(c, "citizen"), token(c, "authority")
+    # can see the map (generalised) and upload
+    d = c.get("/observations", headers=cit).json()
+    assert d and any(o.get("location_generalised") for o in d)
+    r = c.post("/identify", headers=cit, files={"image": ("bird.jpg", b"abc", "image/jpeg")}, data={"lat": "23.54", "lng": "53.65"})
+    assert r.status_code == 200 and r.json()["saved"]
+    oid = r.json()["observation"]["id"]
+    # always reviewed, whatever the AI confidence, and only counts once confirmed
+    assert r.json()["observation"]["status"] == "pending"
+    assert oid in [o["id"] for o in c.get("/verification-queue", headers=aut).json()]
+    assert c.post(f"/observations/{oid}/verify", headers=aut, json={"decision": "confirm"}).json()["status"] == "verified"
+    # no planning, alerts, simulation or verification
+    geom = {"type": "Polygon", "coordinates": [[[53.6, 23.5], [53.7, 23.5], [53.7, 23.6], [53.6, 23.5]]]}
+    assert c.post("/layouts", headers=cit, json={"name": "x", "geometry": geom}).status_code == 403
+    assert c.post("/simulate/live", headers=cit).status_code == 403
+    assert c.get("/verification-queue", headers=cit).status_code == 403
+    assert c.post(f"/observations/{oid}/verify", headers=cit, json={"decision": "reject"}).status_code == 403

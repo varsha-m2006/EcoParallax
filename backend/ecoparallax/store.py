@@ -19,7 +19,7 @@ from .db import Database
 from .models import Layout, Observation
 from .species import get
 
-ROLES = ("developer", "authority")
+ROLES = ("developer", "authority", "citizen")
 
 
 class MonitorStore:
@@ -195,16 +195,19 @@ class MonitorStore:
         return o, self._raise_alert(o)
 
     def identify_and_add(self, image: bytes, lat: float, lng: float, src="upload", t: int | None = None,
-                         media_type="image/jpeg", photo_ref: str | None = None, who: str = "system") -> dict:
+                         media_type="image/jpeg", photo_ref: str | None = None, who: str = "system",
+                         review: bool = False) -> dict:
+        """review=True (citizen spotters): always send to a reviewer, whatever the AI confidence."""
         if not geo.in_region(lat, lng):
             raise ValueError("Location is outside the Al Dhafra study area")
         r = self.engine.identify(image, media_type, geo.HABITATS[geo.habitat_at(lat, lng)])
         if r.sp == "none":
             return {"saved": False, "result": r.__dict__ | {"common": "", "sci": "", "kind": ""}}
-        status = "pending" if r.needs_review else "verified"
+        status = "pending" if (r.needs_review or review) else "verified"
         o = Observation(id=f"UP-{uuid.uuid4().hex[:10]}", sp=r.sp, lat=round(lat, 5), lng=round(lng, 5),
                         t=t or int(time.time() * 1000), src=src, conf=r.conf, status=status,
-                        method=f"AI auto-accepted (>= {AUTO_ACCEPT:.2f})" if status == "verified" else "Awaiting reviewer",
+                        method=(f"AI auto-accepted (>= {AUTO_ACCEPT:.2f})" if status == "verified"
+                                else "Citizen sighting, awaiting reviewer" if review else "Awaiting reviewer"),
                         beh=r.beh, n=r.n, alt=r.alt, reasoning=r.reasoning, engine=r.engine, photo=photo_ref)
         _, alert = self.add_observation(o, who)
         self._audit(who, "identify", o.id, f"{r.sp} {r.conf:.2f}")

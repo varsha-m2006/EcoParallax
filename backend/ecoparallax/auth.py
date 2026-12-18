@@ -16,13 +16,14 @@ import secrets
 
 from .db import Database
 
-ROLES = ("developer", "authority")
+ROLES = ("developer", "authority", "citizen")
 SESSION_MAX_AGE = 12 * 3600
 ITERATIONS = 200_000
 
 DEMO_USERS = [
     ("developer@ecoparallax.app", "Solar developer (demo)", "developer", "ECOPARALLAX_DEVELOPER_PASSWORD", "developer-demo"),
     ("authority@ecoparallax.app", "Environmental authority (demo)", "authority", "ECOPARALLAX_AUTHORITY_PASSWORD", "authority-demo"),
+    ("citizen@ecoparallax.app", "Citizen spotter (demo)", "citizen", "ECOPARALLAX_CITIZEN_PASSWORD", "citizen-demo"),
 ]
 
 

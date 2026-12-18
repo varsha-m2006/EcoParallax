@@ -66,6 +66,13 @@ def authority(u: dict = Depends(current_user)) -> dict:
     return u
 
 
+def staff(u: dict = Depends(current_user)) -> dict:
+    """Solar developers and authorities. Citizen spotters can only view the map and upload sightings."""
+    if u["role"] not in ("developer", "authority"):
+        raise HTTPException(403, "Not available to citizen spotters")
+    return u
+
+
 class LoginIn(BaseModel):
     email: str
     password: str
@@ -85,7 +92,7 @@ class LayoutIn(BaseModel):
 class UserIn(BaseModel):
     email: str
     password: str
-    role: Literal["developer", "authority"]
+    role: Literal["developer", "authority", "citizen"]
     name: str = ""
 
 
@@ -163,7 +170,8 @@ async def identify(image: UploadFile = File(...), lat: float = Form(...), lng: f
         raise HTTPException(415, "Upload an image file")
     try:
         res = store.identify_and_add(blob, lat, lng, src=source, t=t, media_type=image.content_type,
-                                     photo_ref=image.filename, who=u["email"])
+                                     photo_ref=image.filename, who=u["email"],
+                                     review=u["role"] == "citizen")
     except ValueError as e:
         raise HTTPException(422, str(e))
     except Exception as e:  # AI service unreachable, quota, bad key
@@ -190,7 +198,7 @@ def layouts(_: dict = Depends(current_user)):
 
 
 @app.post("/layouts")
-def add_layout(body: LayoutIn, u: dict = Depends(current_user)):
+def add_layout(body: LayoutIn, u: dict = Depends(staff)):
     out = Layout.from_geojson_geometry(f"u{uuid.uuid4().hex[:6]}", body.name.strip()[:80] or "Untitled layout", body.geometry)
     if not out:
         raise HTTPException(422, "Geometry must be a Polygon, MultiPolygon, LineString or MultiLineString in [lng, lat]")
@@ -201,7 +209,7 @@ def add_layout(body: LayoutIn, u: dict = Depends(current_user)):
 
 
 @app.delete("/layouts/{lid}")
-def delete_layout(lid: str, u: dict = Depends(current_user)):
+def delete_layout(lid: str, u: dict = Depends(staff)):
     try:
         l = store.get_layout(lid)
     except KeyError:
@@ -244,7 +252,7 @@ def alerts(include_acked: bool = False, _: dict = Depends(current_user)):
 
 
 @app.post("/alerts/{aid}/ack")
-def ack(aid: str, u: dict = Depends(current_user)):
+def ack(aid: str, u: dict = Depends(staff)):
     if aid not in store.alerts:
         raise HTTPException(404, "Alert not found")
     store.ack(aid, u["email"])
@@ -252,7 +260,7 @@ def ack(aid: str, u: dict = Depends(current_user)):
 
 
 @app.post("/simulate/live")
-def simulate(n: int = 1, u: dict = Depends(current_user)):
+def simulate(n: int = 1, u: dict = Depends(staff)):
     """Add n simulated camera-trap / drone detections (demo and testing)."""
     return store.simulate_live(max(1, min(n, 20)), f"simulator:{u['email']}")
 

@@ -104,7 +104,7 @@ def main(argv=None) -> None:
     p = sub.add_parser("export"); p.add_argument("--out", default="exports")
     p = sub.add_parser("serve"); p.add_argument("--port", type=int, default=8000); p.add_argument("--host", default="127.0.0.1")
     p = sub.add_parser("import"); p.add_argument("file"); p.add_argument("--db", default=os.environ.get("ECOPARALLAX_DB", "ecoparallax.db"))
-    p = sub.add_parser("add-user"); p.add_argument("email"); p.add_argument("--role", required=True, choices=["developer", "authority"])
+    p = sub.add_parser("add-user"); p.add_argument("email"); p.add_argument("--role", required=True, choices=["developer", "authority", "citizen"])
     p.add_argument("--name", default=""); p.add_argument("--db", default=os.environ.get("ECOPARALLAX_DB", "ecoparallax.db"))
     p = sub.add_parser("import-gbif"); p.add_argument("--limit", type=int, default=2000); p.add_argument("--db", default=os.environ.get("ECOPARALLAX_DB", "ecoparallax.db"))
     p = sub.add_parser("test-ai"); p.add_argument("image", nargs="?")

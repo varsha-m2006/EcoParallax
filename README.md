@@ -6,7 +6,7 @@ Tatweer Hackathon, Environment track · v1.0
 ### Try it
 - **Live app (real data + live AI):** https://ecoparallax.onrender.com
 - **GitHub Pages:** https://varsha-m2006.github.io/EcoParallax/frontend/ (uses the same server)
-- Demo sign-in: `developer@ecoparallax.app` / `developer-demo` or `authority@ecoparallax.app` / `authority-demo`
+- Demo sign-in: `developer@ecoparallax.app` / `developer-demo`, `authority@ecoparallax.app` / `authority-demo`, or `citizen@ecoparallax.app` / `citizen-demo`
 - Hosted on a free server: if nobody has used it for a while, the first visit can take up to a minute to wake up.
 
 Solar parks in Al Dhafra are expanding into the habitat of threatened desert species such as the Asian houbara bustard, the Arabian sand gazelle and the Egyptian spiny-tailed lizard. Environmental checks today are usually one survey done before construction. EcoParallax turns camera-trap, drone and field records into a **live biodiversity map**. It tells solar developers where and when to build, and gives environmental authorities continuous monitoring with alerts through construction and operation.
@@ -17,7 +17,7 @@ Solar parks in Al Dhafra are expanding into the habitat of threatened desert spe
 
 | Area | What it does |
 |---|---|
-| **Accounts and roles** | Sign-in with two roles. **Solar developers** see sensitive species locations only to the nearest 10 km zone (anti-poaching). **Environmental authorities** see exact data, verify records, import data and read the audit log |
+| **Accounts and roles** | Sign-in with three roles. **Citizen spotters** can view the public map and upload wildlife photos; every citizen sighting goes to an authority for review before it counts. **Solar developers** see sensitive species locations only to the nearest 10 km zone (anti-poaching). **Environmental authorities** see exact data, verify records, import data and read the audit log |
 | **AI identification** | Upload camera-trap, drone or field photos. GPS and date are read from the photo, the AI model identifies the species, and the record is saved. Results below 0.90 confidence, or outside the species catalogue, go to human review |
 | **Verification** | Reviewers confirm, correct (or pick an AI alternative) or reject. Every decision is logged with the reviewer's name |
 | **Live map** | Satellite or schematic basemap, risk zones (red / orange / green with reasons), sightings, diversity hotspots, solar layouts and camera traps |
@@ -51,6 +51,7 @@ python -m ecoparallax serve            # web app: http://localhost:8000   API do
 |---|---|---|
 | Solar developer | `developer@ecoparallax.app` | `developer-demo` |
 | Environmental authority | `authority@ecoparallax.app` | `authority-demo` |
+| Citizen spotter | `citizen@ecoparallax.app` | `citizen-demo` |
 
 Before a real deployment, set `ECOPARALLAX_DEVELOPER_PASSWORD` and `ECOPARALLAX_AUTHORITY_PASSWORD`, or create real accounts with `python -m ecoparallax add-user EMAIL --role authority`.
 
@@ -109,7 +110,7 @@ backend/
     ai.py            AI identification connector and demo model, EXIF reader
     species.py, geo.py, models.py, data.py, cli.py
     gbif.py          public records from GBIF
-  tests/             26 automated tests (engine, API, GBIF import, AI connector)
+  tests/             27 automated tests (engine, API, GBIF import, AI connector)
   .env.example       settings template (AI key, data source)
   sample_import.csv  import template
 run.bat, run.sh, Dockerfile, render.yaml (hosting on Render: set ECOPARALLAX_VISION_KEY as a secret)

@@ -10,7 +10,7 @@
   const SRC = { camera: 'Camera trap', drone: 'Drone', field: 'Field researcher', upload: 'Upload' };
   const LEVEL = { high: 'High concern', moderate: 'Moderate concern', low: 'Lower concern', unknown: 'Data gap' };
   const COL = { high: '#c8371f', moderate: '#e08a1e', low: '#4f8f3a', unknown: '#8b8178' };
-  const ROLE = { developer: 'Solar developer', authority: 'Environmental authority' };
+  const ROLE = { developer: 'Solar developer', authority: 'Environmental authority', citizen: 'Citizen spotter' };
   const STORE = 'ecoparallax-local-v1';
   const confCls = c => c >= 0.9 ? 'highc' : c >= 0.75 ? 'midc' : 'lowc';
   const stBadge = s => `<span class="st ${esc(s.status)}" title="${esc((BIO.STATUS[s.status] || BIO.STATUS.NE).label)}">${esc(s.status)}</span>${s.national ? ' <span class="np" title="Nationally protected / priority species">NP</span>' : ''}`;
@@ -135,7 +135,7 @@
     const verified = win.filter(o => o.status === 'verified');
     S.view = { win, verified, filtered: S.spFilter ? win.filter(o => o.sp === S.spFilter) : win, cells: A.riskCells(verified) };
   }
-  const hideExact = o => S.role === 'developer' && BIO.isSensitive(spOf(o.sp));
+  const hideExact = o => S.role !== 'authority' && BIO.isSensitive(spOf(o.sp));
 
   /* ---------- map ---------- */
   const map = L.map('map', { minZoom: 6, maxZoom: 16, zoomSnap: 0.5, attributionControl: true });
@@ -192,7 +192,7 @@
       <div class="thumbs">${thumbs.map(o => `<img src="${esc(photo(o))}" data-sp="${esc(o.sp)}" alt="${esc(spOf(o.sp).common)}">`).join('')}</div>
       <table><tr><th>Species</th><th class="num">Verified</th><th class="num">Last seen</th></tr>
       ${ids.map(id => { const s = spOf(id), r = c.sp[id]; return `<tr><td>${esc(s.common)} ${stBadge(s)}${r.breeding ? ' <b title="breeding / nesting recorded">B</b>' : ''}</td><td class="num">${r.n}</td><td class="num">${fmtD(r.last)}</td></tr>`; }).join('')}</table>
-      ${S.role === 'developer' ? '<p class="muted">Exact locations of sensitive species are generalised to this 10 km zone.</p>' : ''}</div>`;
+      ${S.role !== 'authority' ? '<p class="muted">Exact locations of sensitive species are generalised to this 10 km zone.</p>' : ''}</div>`;
   }
   function obsPopup(o) {
     const s = spOf(o.sp), gen = hideExact(o), c = G.cellOf(o.lat, o.lng);
@@ -277,7 +277,7 @@
       });
     }
     if (S.layers.traps) S.traps.forEach(t => {
-      if (S.role === 'developer' && !t.micro && BIO.isSensitive(spOf(t.sp))) return;
+      if (S.role !== 'authority' && !t.micro && BIO.isSensitive(spOf(t.sp))) return;
       const n = S.view.win.filter(o => o.trap === t.id).length;
       L.marker([t.lat, t.lng], { icon: L.divIcon({ className: 'trap-icon' + (t.micro ? ' ' + t.micro : ''), html: t.micro === 'panel' ? 'P' : t.micro === 'control' ? 'C' : 'CT', iconSize: [16, 14] }) })
         .bindPopup(`<div class="pop"><h4>${esc(t.id)}</h4><dl><dt>Type</dt><dd>${t.micro === 'panel' ? 'Under-panel camera' : t.micro === 'control' ? 'Open-ground control camera' : 'Camera trap'}</dd><dt>Position</dt><dd>${esc(ll(t.lat, t.lng))}</dd><dt>Detections</dt><dd>${n} in period</dd></dl></div>`).addTo(grp.traps);
@@ -342,6 +342,7 @@
   function slots(a, b, c, mid, big) { $('sA').innerHTML = a; $('sB').innerHTML = b; $('sC').innerHTML = c; $('sMid').innerHTML = mid; $('sBig').innerHTML = big; }
 
   function setTab(t) {
+    if (S.role === 'citizen') t = 'identify';
     S.tab = t; S.idRendered = false;
     document.querySelectorAll('.tabstrip button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     renderTab();
@@ -402,7 +403,7 @@
         head('Location', `<button type="button" class="btn small ghost" id="pickBtn" style="min-height:22px;padding:1px 7px">Pick on map</button>`) +
           `<div class="two"><label>Latitude<input id="idLat" type="number" step="0.00001" value="${esc(f.lat)}"></label><label>Longitude<input id="idLng" type="number" step="0.00001" value="${esc(f.lng)}"></label></div><span class="k-sub">Photo GPS overrides this.</span>`,
         head('Source and time') + `<label>Source<select id="idSrc">${['camera', 'drone', 'field'].map(k => `<option value="${k}" ${f.src === k ? 'selected' : ''}>${SRC[k]}</option>`).join('')}</select></label><label>Date and time<input id="idTime" type="datetime-local" value="${esc(f.time)}"></label>`,
-        head('How identification works', esc(aiLabel())) + `<p class="small" style="margin:0">Each photo is identified by the AI model and located from its own GPS when it has one (otherwise from the location you set) and saved as a sighting. Results at 0.90 confidence or above are accepted automatically. Anything lower, or a species outside the catalogue, goes to an environmental authority reviewer in <b>Verify</b>. Protected species found near a solar layout raise an alert.</p>`,
+        head('How identification works', esc(aiLabel())) + (S.role === 'citizen' ? `<p class="small" style="margin:0">Thank you for spotting wildlife. The AI model suggests the species, then an environmental authority reviewer checks every citizen sighting before it counts on the map. Use the photo's GPS or pick the location on the map. Exact locations of sensitive species are never shown publicly.</p>` : `<p class="small" style="margin:0">Each photo is identified by the AI model and located from its own GPS when it has one (otherwise from the location you set) and saved as a sighting. Results at 0.90 confidence or above are accepted automatically. Anything lower, or a species outside the catalogue, goes to an environmental authority reviewer in <b>Verify</b>. Protected species found near a solar layout raise an alert.</p>`),
         head('Results', '') + '<div class="scroll" id="idResults"></div>');
       bindIdentify(); S.idRendered = true;
     }
@@ -429,7 +430,7 @@
       const o = S.obs.find(x => x.id === r.obsId) || r.o, s = spOf(o.sp);
       return `<div class="item vrow"><img src="${esc(r.thumb)}" alt="${esc(s.common)}"><div>
         <b>${esc(s.common)}</b> ${stBadge(s)} <span class="sci">${esc(s.sci)}</span>
-        <div>Confidence <span class="conf ${confCls(o.conf)}">${(+o.conf).toFixed(2)}</span> · ${o.n} in frame · ${esc(o.beh)} · <b>${o.status === 'verified' ? 'added to map' : 'sent to review'}</b>${r.alert ? ` · <span class="lvl ${esc(r.alert)}">alert</span>` : ''}</div>
+        <div>Confidence <span class="conf ${confCls(o.conf)}">${(+o.conf).toFixed(2)}</span> · ${o.n} in frame · ${esc(o.beh)} · <b>${o.status === 'verified' ? 'added to map' : S.role === 'citizen' ? 'sent to an expert for review' : 'sent to review'}</b>${r.alert ? ` · <span class="lvl ${esc(r.alert)}">alert</span>` : ''}</div>
         <div class="muted small">${esc(r.engine || '')} · ${esc(ll(o.lat, o.lng))}${r.gps ? ' (photo GPS)' : ''} · ${fmtDT(o.t)}${o.reasoning ? ' · ' + esc(o.reasoning) : ''}</div>
         <button type="button" class="btn small ghost" data-act="show" data-id="${esc(o.id)}">Show on map</button></div></div>`;
     }).join('') || '<p class="muted">Identified photos appear here.</p>';
@@ -462,7 +463,7 @@
           r.engine = id.engine;
           if (id.sp === 'none') { r.state = 'none'; r.reasoning = id.reasoning; }
           else {
-            const unlisted = spOf(id.sp).added, status = id.conf >= 0.9 && !unlisted ? 'verified' : 'pending';
+            const unlisted = spOf(id.sp).added, status = id.conf >= 0.9 && !unlisted && S.role !== 'citizen' ? 'verified' : 'pending';
             const o = { id: 'UP-' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), sp: id.sp, lat: +lat.toFixed(5), lng: +lng.toFixed(5), t, src: S.idForm.src,
               trap: null, conf: id.conf, status, method: status === 'verified' ? 'AI auto-accepted (≥ 0.90)' : 'Awaiting reviewer', ind: null, beh: id.beh, n: id.n,
               alt: id.alt, photo: prep.thumb, reasoning: id.reasoning, engine: id.engine, user: true };
@@ -637,7 +638,7 @@
     const canImport = S.mode === 'server' && S.role === 'authority';
     modal({ title: 'Export data', text: gj,
       note: `<span class="row"><button type="button" class="btn small" id="exGj">Sightings (GeoJSON)</button><button type="button" class="btn small ghost" id="exCsv">Risk zones (CSV)</button>${canImport ? '<label class="btn small ghost" style="flex-direction:row">Import survey CSV<input type="file" id="imCsv" accept=".csv,text/csv" hidden></label>' : ''}</span>
-        <span class="muted small">${feats.length} sightings · ${esc(D.PHASES[S.phase].label)}${S.role === 'developer' ? ' · sensitive species generalised' : ''}</span>` });
+        <span class="muted small">${feats.length} sightings · ${esc(D.PHASES[S.phase].label)}${S.role !== 'authority' ? ' · sensitive species generalised' : ''}</span>` });
     $('exGj').onclick = () => { $('modalText').value = gj; };
     $('exCsv').onclick = () => { $('modalText').value = csv; };
     if (canImport) $('imCsv').onchange = async e => {
@@ -686,6 +687,11 @@
   function scheduleRender() { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(render); }
   function render() {
     if (!S.role) return;
+    document.body.classList.toggle('citizen', S.role === 'citizen');
+    if (S.role === 'citizen' && S.tab !== 'identify') {
+      S.tab = 'identify'; S.idRendered = false;
+      document.querySelectorAll('.tabstrip button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'identify'));
+    }
     compute(); renderMap(); renderTab();
     const note = $('spFilterNote');
     if (S.spFilter) { note.classList.remove('hidden'); note.innerHTML = `Showing only <b>${esc(spOf(S.spFilter).common)}</b> <button type="button" class="btn ghost small" data-act="sp-clear">Show all</button>`; }
@@ -725,7 +731,7 @@
     catch (err) { $('siErr').textContent = err.message; $('siErr').classList.remove('hidden'); }
   });
   document.querySelectorAll('[data-role-pick]').forEach(b => b.onclick = () => { S.role = b.dataset.rolePick; save(); map.closePopup(); startSession(); });
-  const ROLE_NAME = { developer: 'Solar developer', authority: 'Environmental authority' };
+  const ROLE_NAME = ROLE;
   const closeAcct = () => $('acctModal').classList.add('hidden');
   async function signOut() {
     closeAcct();
