@@ -210,3 +210,6 @@ body.citizen #live, body.citizen #exportBtn { display: none; }
   body.citizen .tb1 { left: calc(1402 * var(--u)); } /* Period sits next to the account button */
 }
 body.citizen .pop [data-act="pv-open"], body.citizen #drawbar { display: none !important; }
+/* citizen top bar: solid enough that the design's button outlines don't show through where Live feed and Export were */
+body.citizen .topbar { background: linear-gradient(90deg, rgba(255, 243, 226, .9), rgba(255, 238, 216, .94)); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }

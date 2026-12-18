@@ -592,7 +592,7 @@
       kpi('Open alerts', open.length, `${S.alerts.length} in total`, open.length ? 'red' : ''),
       kpi('Critical', open.filter(a => a.sev === 'critical').length, 'breeding of a protected animal near a layout', 'red'),
       kpi('High', open.filter(a => a.sev === 'high').length, `${open.filter(a => a.sev === 'medium').length} medium (within 2 km)`, 'orange'),
-      head('Alert rules', `<button type="button" class="btn small ghost" data-act="ack-all">Acknowledge all</button>`) + '<p class="small" style="margin:0">An alert is raised when a species of conservation concern is detected inside a solar layout (high) or within 2 km of one (medium). Breeding or nesting raises it to critical. Unverified AI detections are marked as such until a reviewer confirms them.</p>',
+      head('Alert rules', `<button type="button" class="btn small ghost" data-act="ack-all" ${S.alerts.some(a => !a.ack) ? '' : 'disabled title="No open alerts"'}>Acknowledge all</button>`) + '<p class="small" style="margin:0">An alert is raised when a species of conservation concern is detected inside a solar layout (high) or within 2 km of one (medium). Breeding or nesting raises it to critical. Unverified AI detections are marked as such until a reviewer confirms them.</p>',
       head('Alerts', S.mode === 'server' ? 'updates every 15 s' : '') + `<div class="scroll">${list.slice(0, 100).map(a => { const s = spOf(a.sp), o = S.obs.find(x => x.id === a.obs); return `<div class="item sev-${a.sev} ${a.ack ? 'acked' : ''}">
         <div class="card-h"><h3>${esc(s.common)} ${stBadge(s)}</h3><span class="lvl ${a.sev}">${a.sev}</span></div>
         <div>${a.d === 0 ? 'Inside' : (+a.d).toFixed(1) + ' km from'} <b>${esc(a.layoutName)}</b>${o && D.BREEDING.includes(o.beh) ? ' · ' + esc(o.beh) : ''}</div>
@@ -787,7 +787,11 @@
       } catch (err) { toast(err.message); }
     }
     else if (act === 'ack') ack([id]);
-    else if (act === 'ack-all') ack(S.alerts.filter(a => !a.ack).map(a => a.id));
+    else if (act === 'ack-all') {
+      const open = S.alerts.filter(a => !a.ack).map(a => a.id);
+      if (!open.length) toast('No open alerts to acknowledge.');
+      else ack(open).then(() => toast(`${open.length} alert${open.length === 1 ? '' : 's'} acknowledged`));
+    }
   });
   window.addEventListener('resize', () => { map.invalidateSize(); if (S.tab === 'overview' || S.tab === 'panels') renderTab(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('modal').classList.add('hidden'); if (S.draft) endDraw(); } });
