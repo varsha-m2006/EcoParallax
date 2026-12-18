@@ -183,7 +183,7 @@ window.BIO = window.BIO || {};
     const conf = +(0.55 + r() * 0.44).toFixed(2);
     return {
       id: 'LV-' + Date.now().toString(36) + Math.floor(r() * 1e4), sp: sp.id, lat: +p[0].toFixed(5), lng: +p[1].toFixed(5), t: Date.now(),
-      src, trap: null, conf, status: conf >= 0.9 ? 'verified' : 'pending', method: conf >= 0.9 ? 'AI auto-accepted (≥ 0.90)' : 'Awaiting reviewer',
+      src, trap: null, conf, status: conf >= 0.9 ? 'verified' : 'pending', method: conf >= 0.9 ? 'Simulated demo feed, AI auto-accepted (≥ 0.90)' : 'Simulated demo feed, awaiting reviewer',
       ind: null, beh: behaviour(r, sp, month), n: 1, alt: alternatives(r, sp, conf), live: true
     };
   };

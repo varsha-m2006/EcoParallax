@@ -270,7 +270,7 @@ def gen_live(layouts: list[Layout], rng: random.Random | None = None) -> Observa
     return Observation(
         id=f"LV-{int(time.time() * 1000):x}{int(r() * 1e4)}", sp=sp.id, lat=round(p[0], 5), lng=round(p[1], 5),
         t=int(time.time() * 1000), src=src, conf=conf, status="verified" if conf >= 0.9 else "pending",
-        method="AI auto-accepted (>= 0.90)" if conf >= 0.9 else "Awaiting reviewer",
+        method="Simulated demo feed, AI auto-accepted (>= 0.90)" if conf >= 0.9 else "Simulated demo feed, awaiting reviewer",
         beh=_behaviour(r, sp, month), alt=_alternatives(r, sp, conf))
 
 

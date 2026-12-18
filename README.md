@@ -28,6 +28,7 @@ Solar parks in Al Dhafra are expanding into the habitat of threatened desert spe
 | **History** | Before / during / after construction comparison, inside vs outside the impact zone |
 | **Under-panel study** | Paired cameras under the panels and on open ground: shade-use index, midday activity and ground temperature |
 | **Alerts** | Protected species detected inside or near a layout. Breeding makes it critical. Updates every 15 s, with acknowledgement |
+| **Demo live feed** | A simulated stream of camera-trap and drone detections that shows how real devices would report in. Its records are labelled "simulated demo". No real devices are connected yet |
 | **Data in and out** | CSV import of survey records, GeoJSON / CSV export, REST API with interactive docs |
 | **Persistence** | SQLite database: data survives restarts. Sessions, audit trail and alert acknowledgements are stored |
 

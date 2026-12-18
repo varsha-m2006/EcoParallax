@@ -15,6 +15,8 @@
   const confCls = c => c >= 0.9 ? 'highc' : c >= 0.75 ? 'midc' : 'lowc';
   const stBadge = s => `<span class="st ${esc(s.status)}" title="${esc((BIO.STATUS[s.status] || BIO.STATUS.NE).label)}">${esc(s.status)}</span>${s.national ? ' <span class="np" title="Nationally protected / priority species">NP</span>' : ''}`;
   const pct = x => Math.round(x * 100) + '%';
+  const isSim = o => !!o && (o.live || /^LV-/.test(o.id || ''));   /* records from the simulated demo live feed */
+  const srcLabel = o => (SRC[o.src] || o.src) + (isSim(o) ? ' (simulated demo)' : '');
   const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
   /* ---------- state ---------- */
@@ -201,7 +203,7 @@
       <img class="photo" src="${esc(photo(o))}" data-sp="${esc(o.sp)}" alt="${esc(s.common)}">${o.attribution ? `<div class="credit">Photo and record: ${esc(o.attribution)}</div>` : ''}
       <dl><dt>Record</dt><dd>${esc(o.id)}</dd><dt>Date</dt><dd>${fmtDT(o.t)}</dd><dt>GPS</dt><dd>${esc(pos)}</dd>
       <dt>Habitat</dt><dd>${esc(G.HABITATS[G.habitatAt(o.lat, o.lng)])}</dd>
-      <dt>Source</dt><dd>${esc(SRC[o.src] || o.src)}${o.trap && !gen ? ' · ' + esc(o.trap) : ''}</dd>
+      <dt>Source</dt><dd>${esc(srcLabel(o))}${o.trap && !gen ? ' · ' + esc(o.trap) : ''}</dd>
       <dt>AI confidence</dt><dd><span class="conf ${confCls(o.conf)}">${(+o.conf).toFixed(2)}</span></dd>
       <dt>Status</dt><dd>${esc(o.status)}: ${esc(o.method)}</dd>
       <dt>Count</dt><dd>${o.n} ${s.kind === 'flora' ? 'plant(s)' : 'animal(s)'}</dd><dt>Behaviour</dt><dd>${esc(o.beh)}</dd>
@@ -488,7 +490,7 @@
       head('Review rules') + `<p class="small" style="margin:0">${auth ? 'Lowest confidence first. Confirm the AI, pick one of its alternatives, correct the species or reject the record. Confirmed records feed the risk map, statistics and alerts. Rejected ones are excluded. Every decision is logged with your name.' : 'Verification is done by environmental authority reviewers. As a solar developer you see only records that are verified or clearly marked as unverified.'}</p>`,
       head('Queue', auth ? `${Math.min(40, q.length)} of ${q.length}` : '') + `<div class="scroll">${!auth ? '<p class="muted">Sign in with an environmental authority account to review detections.</p>' :
       q.slice(0, 40).map(o => { const s = spOf(o.sp); return `<div class="item vrow"><img src="${esc(photo(o))}" data-sp="${esc(o.sp)}" alt="">
-        <div><b>${esc(s.common)}</b> ${stBadge(s)} · <span class="conf ${confCls(o.conf)}">${(+o.conf).toFixed(2)}</span> <span class="muted small">${esc(SRC[o.src] || o.src)} · ${fmtDT(o.t)} · ${esc(ll(o.lat, o.lng))}</span>
+        <div><b>${esc(s.common)}</b> ${stBadge(s)} · <span class="conf ${confCls(o.conf)}">${(+o.conf).toFixed(2)}</span> <span class="muted small">${esc(srcLabel(o))} · ${fmtDT(o.t)} · ${esc(ll(o.lat, o.lng))}</span>
         ${o.alt && o.alt.length ? `<div class="small">Alternatives: ${o.alt.map(a => `<button type="button" class="btn ghost small" data-act="v-set" data-id="${esc(o.id)}" data-sp="${esc(a.sp)}">${esc(spOf(a.sp).common)} ${(+a.conf).toFixed(2)}</button>`).join(' ')}</div>` : ''}
         <div class="row"><button type="button" class="btn ok small" data-act="v-ok" data-id="${esc(o.id)}">Confirm</button>
         <select aria-label="Correct species" id="sel-${esc(o.id)}" style="width:auto">${opts}</select><button type="button" class="btn ghost small" data-act="v-fix" data-id="${esc(o.id)}">Correct</button>
@@ -596,8 +598,8 @@
       head('Alerts', S.mode === 'server' ? 'updates every 15 s' : '') + `<div class="scroll">${list.slice(0, 100).map(a => { const s = spOf(a.sp), o = S.obs.find(x => x.id === a.obs); return `<div class="item sev-${a.sev} ${a.ack ? 'acked' : ''}">
         <div class="card-h"><h3>${esc(s.common)} ${stBadge(s)}</h3><span class="lvl ${a.sev}">${a.sev}</span></div>
         <div>${a.d === 0 ? 'Inside' : (+a.d).toFixed(1) + ' km from'} <b>${esc(a.layoutName)}</b>${o && D.BREEDING.includes(o.beh) ? ' · ' + esc(o.beh) : ''}</div>
-        <div class="muted small">${fmtDT(a.t)}${o ? ' · ' + esc(SRC[o.src] || o.src) : ''}${a.unverified ? ' · unverified AI detection' : ''}${o && S.role === 'authority' ? ' · ' + esc(ll(o.lat, o.lng)) : ''}</div>
-        <div class="row">${o ? `<button type="button" class="btn ghost small" data-act="show" data-id="${esc(o.id)}">Show on map</button>` : ''}${a.ack ? '<span class="muted small">acknowledged</span>' : `<button type="button" class="btn small" data-act="ack" data-id="${esc(a.id)}">Acknowledge</button>`}</div></div>`; }).join('') || '<p>No alerts. Start the live feed or add a layout to see alerts.</p>'}</div>`);
+        <div class="muted small">${fmtDT(a.t)}${o ? ' · ' + esc(srcLabel(o)) : isSim({ id: a.obs }) ? ' · simulated demo' : ''}${a.unverified ? ' · unverified AI detection' : ''}${o && S.role === 'authority' ? ' · ' + esc(ll(o.lat, o.lng)) : ''}</div>
+        <div class="row">${o ? `<button type="button" class="btn ghost small" data-act="show" data-id="${esc(o.id)}">Show on map</button>` : ''}${a.ack ? '<span class="muted small">acknowledged</span>' : `<button type="button" class="btn small" data-act="ack" data-id="${esc(a.id)}">Acknowledge</button>`}</div></div>`; }).join('') || '<p>No alerts. Turn on the demo live feed, or upload a photo of a protected species near a solar layout, to see alerts.</p>'}</div>`);
   }
   async function ack(ids) {
     try {
@@ -673,7 +675,7 @@
       S.liveCount++; $('liveV').textContent = `On · ${S.liveCount} new`;
     }, 4000);
     $('live').classList.add('live'); $('liveV').textContent = 'On';
-    toast('Live feed on: new camera-trap and drone detections every 4 seconds.');
+    toast('Demo live feed on: simulated camera-trap and drone detections every 4 seconds, to show how real devices would report in. No real devices are connected yet.');
   }
 
   function toast(msg, cls) {
