@@ -9,6 +9,23 @@ Tatweer Hackathon, Environment track · v1.0
 - Demo sign-in: `developer@ecoparallax.app` / `developer-demo`, `authority@ecoparallax.app` / `authority-demo`, or `citizen@ecoparallax.app` / `citizen-demo`
 - Hosted on a free server: if nobody has used it for a while, the first visit can take up to a minute to wake up.
 
+### A 3-minute route through the app
+Open **https://ecoparallax.onrender.com** and follow one solar project from first look to approval:
+
+1. **Look at the land as a developer.** Sign in with `developer@ecoparallax.app` / `developer-demo`. The map shows real public wildlife records for Al Dhafra. Click any coloured square to see why it is high, moderate or lower concern.
+2. **Find where to build.** In **Layers**, tick **Green zones (build here first)**. Click a bright green square: lower-concern ground, with real records, away from sensitive zones.
+3. **Test your own plan.** Open **Planning**, press **Draw layout**, click three or more points on the map, then **Save as solar area**. Read its conflict report and the month-by-month construction calendar built from local breeding seasons.
+4. **Report a sighting.** Open **Identify** and upload a wildlife photo. The AI names the species and gives a confidence score. Below 0.90 it waits for a reviewer.
+5. **Review it as the authority.** Click the account button (top right), **Switch account**, and sign in with `authority@ecoparallax.app` / `authority-demo`. Open **Verify** and confirm or correct the record. Authorities see exact locations that developers don't.
+6. **Join in as a citizen.** Switch to `citizen@ecoparallax.app` / `citizen-demo`. Citizens only get **Identify**, and every photo they send goes to an authority first.
+7. **Optional: see alerts.** As developer or authority, turn on **Live feed (demo)** for a few seconds (simulated detections), then open **Alerts**.
+
+### Who pays
+This is our planned model; we have not tested it with paying customers yet.
+- **Solar developers pay per project** for the site screening, conflict reports and construction calendar. Finding wildlife conflicts before design is cheaper than redesigning a layout or pausing construction later.
+- **Environmental authorities** would use it under a government licence, since it gives them continuous monitoring and verified records for the projects they approve.
+- **Citizen spotters use it free.** Their sightings add data in places surveys don't reach.
+
 ### Changes since Milestone 3 (15 December)
 - **Citizen spotters (new role).** Members of the public can sign in, view the public map and upload wildlife photos. Every citizen sighting goes to an environmental authority for review, however confident the AI is, so fake or mistaken photos never count. Sensitive species are shown only to the nearest 10 km. Citizens see only the Identify tab.
 - **Demo live feed clearly labelled.** The live feed is a simulation of camera-trap and drone detections. The button now reads "Live feed (demo)" and every simulated record and alert is marked "simulated demo", so it can't be mistaken for real devices.
