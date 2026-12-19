@@ -9,6 +9,12 @@ Tatweer Hackathon, Environment track · v1.0
 - Demo sign-in: `developer@ecoparallax.app` / `developer-demo`, `authority@ecoparallax.app` / `authority-demo`, or `citizen@ecoparallax.app` / `citizen-demo`
 - Hosted on a free server: if nobody has used it for a while, the first visit can take up to a minute to wake up.
 
+### Changes since Milestone 3 (15 December)
+- **Citizen spotters (new role).** Members of the public can sign in, view the public map and upload wildlife photos. Every citizen sighting goes to an environmental authority for review, however confident the AI is, so fake or mistaken photos never count. Sensitive species are shown only to the nearest 10 km. Citizens see only the Identify tab.
+- **Demo live feed clearly labelled.** The live feed is a simulation of camera-trap and drone detections. The button now reads "Live feed (demo)" and every simulated record and alert is marked "simulated demo", so it can't be mistaken for real devices.
+- **Acknowledge all.** It now confirms how many alerts it acknowledged, and is greyed out when there are none.
+- **Hosting.** The live app is kept awake, so it opens straight away. The hosted version loads 800 recent GBIF records so it starts quickly.
+
 Solar parks in Al Dhafra are expanding into the habitat of threatened desert species such as the Asian houbara bustard, the Arabian sand gazelle and the Egyptian spiny-tailed lizard. Environmental checks today are usually one survey done before construction. EcoParallax turns camera-trap, drone and field records into a **live biodiversity map**. It tells solar developers where and when to build, and gives environmental authorities continuous monitoring with alerts through construction and operation.
 
 > **Real data:** on first start the app loads up to 2,000 recent **public wildlife records for Al Dhafra from GBIF** (gbif.org), which includes iNaturalist research-grade observations, eBird checklists and other datasets, with each record's IUCN status, photo and observer credit. These are genuine sightings by the public and researchers, not our own survey. If GBIF can't be reached, the app falls back to clearly labelled demo data. The solar layouts are **examples** for planning. The under-panel study shows nothing until real paired-camera data comes in.
@@ -131,5 +137,7 @@ Sign in with `POST /auth/login`, then send `Authorization: Bearer <token>`. Full
 - **Under-panel study:** rates are per 100 camera-nights. More activity under panels is not automatically good, and shade affects how heat-triggered cameras detect animals.
 
 ## Credits
+
+**Use of AI tools:** we used an AI assistant to help write code and documentation. The design, testing with real users and all decisions were our own. Species identification inside the app uses Google's Gemini vision model.
 
 Biodiversity records: GBIF.org and the original data publishers (iNaturalist, eBird and others), under each record's licence. Map library: Leaflet (BSD-2-Clause). Satellite imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Fonts: Fraunces and Manrope (SIL Open Font License).
